@@ -14,7 +14,8 @@ header{padding:20px 16px 8px;max-width:1100px;margin:auto}h1{font-size:22px;marg
 .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 select,input[type=search]{padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
-input[type=search]{flex:1;min-width:140px}
+input[type=search]{flex:1;min-width:140px;font-size:16px}
+#clearQ{display:none;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px;cursor:pointer}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px 4px 6px;cursor:pointer}
 .chip input{width:15px;height:15px;margin:0}
@@ -59,7 +60,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div class="row">
 <select id="district"></select>
 <select id="sort"><option value="mention">排序：推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option><option value="distance" id="sortDist" disabled>排序：距離（先定位）</option></select>
-<input type="search" id="q" placeholder="搜尋店名">
+<input type="search" id="q" placeholder="搜尋店名（早午餐＋咖啡店）" enterkeyhint="search" autocomplete="off"><button id="clearQ" type="button">清除</button>
 </div>
 <div class="chips">
 <label class="chip"><input type="checkbox" id="fOpen">今天有營業</label>
@@ -97,6 +98,14 @@ function travelTimes(m){const routeKm=m*1.3/1000;return{walk:routeKm/5*60,drive:
 function fmtTime(min){min=Math.max(1,Math.round(min));if(min<60)return"約 "+min+" 分鐘";const h=Math.floor(min/60),r=min%60;return"約 "+h+" 小時"+(r?" "+r+" 分":"");}
 const timesText=m=>{const t=travelTimes(m);return"步行"+fmtTime(t.walk)+"・開車/騎車"+fmtTime(t.drive);};
 function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u200d\ufeff\s]/g,"").replace(/^台中市/,"").replace(/^\d{3,5}/,"");const hit=DISTRICT_ORDER.find(x=>d.includes(x));return hit||(d||"待確認");}
+// 搜尋正規化：全形轉半形、英文小寫、去掉空白與常見標點，讓「coffee stopover」「COFFEE」「孔 雀」都找得到。
+const normSearch=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s\u200b-\u200d\ufeff·・.,，。、\-_/&'’"()（）【】\[\]]/g,"");
+function searchText(s){
+ if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" ")].filter(Boolean).join(" "));
+ return s._search;
+}
+const queryTokens=()=>$("q").value.trim().split(/\s+/).map(normSearch).filter(Boolean);
+const matchesQuery=(s,tokens)=>tokens.every(t=>searchText(s).includes(t));
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
  shops.forEach(s=>s.district=normDistrict(s.district));
@@ -114,10 +123,10 @@ function card(s){
  const dishes=(s.dishes||[]).map(d=>d.sourceUrl?'<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">'+esc(d.name)+'</a>':esc(d.name)).join("、");
  const rating=s.googleRating?("★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論"+(s.googleRatingCheckedDate?"，"+esc(s.googleRatingCheckedDate)+" 查":"")+"）"):"評分待確認";
  const incentive=s.incentiveCategory?'<div class="warn">⚠ 評論誘因：'+esc(s.incentiveCategory)+(s.incentiveTrigger?"（"+esc(s.incentiveTrigger)+"）":"")+'，評分可能灌水，請自行判斷。</div>':"";
- const coffee=cat==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>':"";
+ const coffee=s.category==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>':"";
  const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
- return '<article class="card"><h2>'+esc(s.name)+'</h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
+ return '<article class="card"><h2>'+esc(s.name)+'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span></h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
  +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'</span>・'+timesText(distOf(s))+'（估算）<br>':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
  +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
@@ -129,28 +138,40 @@ function card(s){
 }
 function render(){
  $("tabBrunch").classList.toggle("active",cat==="brunch");$("tabCoffee").classList.toggle("active",cat==="coffee");
- $("chipCinnamon").style.display=cat==="coffee"?"":"none";
- const base=shops.filter(s=>s.category===cat);
- $("totalCount").textContent=base.length;$("openCount").textContent=base.filter(isOpen).length;
+ $("chipCinnamon").style.display=(cat==="coffee"||queryTokens().length)?"":"none";
+ const catBase=shops.filter(s=>s.category===cat);
+ $("totalCount").textContent=catBase.length;$("openCount").textContent=catBase.filter(isOpen).length;
+ // 有輸入搜尋關鍵字時跨早午餐＋咖啡店一起搜，不受目前分類分頁限制；地區與勾選篩選仍同時生效。
+ const tokens=queryTokens(),searching=tokens.length>0;
+ const base=searching?shops:catBase;
+ $("clearQ").style.display=$("q").value?"":"none";
  districtOptions(base);
  let list=base.filter(s=>{
   if($("district").value&&s.district!==$("district").value)return false;
-  if($("q").value&&!(s.name+(s.branch||"")).includes($("q").value.trim()))return false;
+  if(searching&&!matchesQuery(s,tokens))return false;
   if($("fOpen").checked&&!isOpen(s))return false;
   if($("fHideIncentive").checked&&(s.incentiveCategory||"").includes("五星"))return false;
   if($("fRating").checked&&!(s.googleRating>=4.5))return false;
   if($("fMaps").checked&&!(s.discoverySource==="google_maps"||s.discoverySource==="both"))return false;
-  if(cat==="coffee"&&$("fCinnamon").checked&&s.cinnamonStatus!=="有販售")return false;
+  if($("fCinnamon").checked&&s.cinnamonStatus!=="有販售")return false;
   return true;
  });
  const sort=$("sort").value;
  list.sort((a,b)=>sort==="distance"?((distOf(a)??1e12)-(distOf(b)??1e12)):sort==="rating"?(b.googleRating||0)-(a.googleRating||0):sort==="reviews"?(b.googleReviewCount||0)-(a.googleReviewCount||0):(b.mentionCount||0)-(a.mentionCount||0));
- $("showing").textContent="顯示 "+list.length+" / "+base.length+" 家";
- $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。</p>';
+ $("showing").textContent=searching
+  ?"搜尋「"+$("q").value.trim()+"」：顯示 "+list.length+" 家（早午餐 "+list.filter(s=>s.category==="brunch").length+"、咖啡店 "+list.filter(s=>s.category==="coffee").length+"）"
+  :"顯示 "+list.length+" / "+base.length+" 家";
+ $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。可以清除搜尋，或放寬地區／勾選篩選再試。</p>';
 }
 $("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
 $("tabCoffee").onclick=()=>{cat="coffee";$("district").value="";render();};
-["district","sort","q","fOpen","fHideIncentive","fRating","fMaps","fCinnamon"].forEach(id=>$(id).addEventListener("input",render));
+["district","sort","fOpen","fHideIncentive","fRating","fMaps","fCinnamon"].forEach(id=>$(id).addEventListener("input",render));
+// 中文輸入法組字中先不篩選（注音/拼音中間字元會讓結果暫時消失），選字完成後再搜尋。
+let composing=false;
+$("q").addEventListener("compositionstart",()=>composing=true);
+$("q").addEventListener("compositionend",()=>{composing=false;render();});
+$("q").addEventListener("input",e=>{if(!composing&&!e.isComposing)render();});
+$("clearQ").onclick=()=>{$("q").value="";render();$("q").focus();};
 function navLinks(s){
  const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
