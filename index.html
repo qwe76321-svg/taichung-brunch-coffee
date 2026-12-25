@@ -35,8 +35,10 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 #nearby h2{font-size:17px;margin:0 0 4px}
 #nearby .sub{color:var(--muted);font-size:13px;margin-bottom:10px;line-height:1.6}
 .near-item{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border);align-items:flex-start}
-.near-item .dist{flex:0 0 74px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 2px;font-weight:700;color:var(--accent);font-size:15px}
+.near-item .dist{flex:0 0 96px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 4px;font-weight:700;color:var(--accent);font-size:15px}
 .near-item .dist small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.near-item .times{margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:400;color:var(--text);font-size:12px;line-height:1.7;text-align:left}
+.near-item .times b{color:var(--muted);font-weight:600}
 .near-item .info{flex:1;min-width:0}
 .near-item .nm{font-weight:600;font-size:15px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--border);border-radius:999px;padding:1px 7px;color:var(--muted);margin-left:6px;vertical-align:2px}
@@ -90,6 +92,10 @@ const isOpen=s=>Array.isArray(s.openWeekdays)&&s.openWeekdays.includes(today);
 function haversine(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180;const dLa=t(c-a),dLo=t(d-b);const h=Math.sin(dLa/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 const distOf=s=>(userPos&&s.lat!=null&&s.lng!=null)?haversine(userPos.lat,userPos.lng,s.lat,s.lng):null;
 const fmtDist=m=>m==null?"":m<1000?Math.round(m/10)*10+" 公尺":(m/1000).toFixed(m<10000?1:0)+" 公里";
+// 時間估算（本機計算，不上傳位置）：實際路徑約直線距離×1.3；步行約5km/h；開車/騎車市區約27km/h加3分鐘起步/停車時間。
+function travelTimes(m){const routeKm=m*1.3/1000;return{walk:routeKm/5*60,drive:routeKm/27*60+3};}
+function fmtTime(min){min=Math.max(1,Math.round(min));if(min<60)return"約 "+min+" 分鐘";const h=Math.floor(min/60),r=min%60;return"約 "+h+" 小時"+(r?" "+r+" 分":"");}
+const timesText=m=>{const t=travelTimes(m);return"步行"+fmtTime(t.walk)+"・開車/騎車"+fmtTime(t.drive);};
 function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u200d\ufeff\s]/g,"").replace(/^台中市/,"").replace(/^\d{3,5}/,"");const hit=DISTRICT_ORDER.find(x=>d.includes(x));return hit||(d||"待確認");}
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
@@ -112,7 +118,7 @@ function card(s){
  const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
  return '<article class="card"><h2>'+esc(s.name)+'</h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
- +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'（直線）</span>・':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
+ +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'</span>・'+timesText(distOf(s))+'（估算）<br>':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
  +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
  +'<div class="field"><b>平均消費</b> '+esc(s.avgSpendText||"待確認")+'</div>'
@@ -156,13 +162,13 @@ function renderNearby(){
  const withCoord=shops.filter(s=>s.lat!=null&&s.lng!=null);
  let list=withCoord.filter(s=>(nc==="all"||s.category===nc)&&(!$("nearOpen").checked||isOpen(s)))
    .map(s=>({s,d:distOf(s)})).sort((a,b)=>a.d-b.d).slice(0,20);
- $("nearbySub").textContent="依直線距離由近到遠，顯示最近 "+list.length+" 家（共 "+withCoord.length+" / "+shops.length+" 家有座標可計算距離）。你的位置只在這台裝置上計算，不會上傳。";
- $("nearbyList").innerHTML=list.map(({s,d})=>'<div class="near-item"><div class="dist">'+fmtDist(d)+'<small>直線距離</small></div>'
+ $("nearbySub").textContent="離你最近的 "+list.length+" 家，依距離由近到遠（共 "+withCoord.length+" / "+shops.length+" 家有座標可計算距離）。距離為直線距離；步行與開車/騎車時間為估算（路徑約直線距離×1.3，步行約 5 km/h，開車/騎車市區約 27 km/h 加起步時間），實際依路線與路況為準。你的位置只在這台裝置上計算，不會上傳。";
+ $("nearbyList").innerHTML=list.map(({s,d})=>{const t=travelTimes(d);return '<div class="near-item"><div class="dist">'+fmtDist(d)+'<small>與你的距離</small><div class="times"><b>步行</b> '+fmtTime(t.walk)+'<br><b>開車/騎車</b> '+fmtTime(t.drive)+'</div></div>'
   +'<div class="info"><span class="nm">'+esc(s.name)+(s.branch?" "+esc(s.branch):"")+'</span>'
   +'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span>'
   +(isOpen(s)?'<span class="tag open">今天有營業</span>':"")
   +'<div class="meta">'+esc(s.district)+"・"+esc(s.address||"地址待確認")+(s.googleRating?"<br>Google ★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論）":"")+'</div>'
-  +navLinks(s)+'</div></div>').join("")||'<p>附近沒有符合條件的店家。</p>';
+  +navLinks(s)+'</div></div>';}).join("")||'<p>附近沒有符合條件的店家。</p>';
  $("nearby").style.display="block";
 }
 document.querySelectorAll('input[name=nearCat]').forEach(el=>el.addEventListener("change",renderNearby));
