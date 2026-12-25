@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中早午餐與咖啡店推薦統計</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--text:#2b2118;--muted:#7a6a5c;--accent:#b5651d;--border:#e8ddd2;--warn:#fff3e0;--warn-border:#e8a33d}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:20px 16px 8px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0 0 8px}
+.stats{display:flex;gap:16px;color:var(--muted);font-size:14px;flex-wrap:wrap}.stats b{color:var(--text);font-size:18px}
+.controls{max-width:1100px;margin:auto;padding:10px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border)}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);border-radius:10px;font-size:16px;cursor:pointer}
+.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=search]{padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
+input[type=search]{flex:1;min-width:140px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px 4px 6px;cursor:pointer}
+.chip input{width:15px;height:15px;margin:0}
+.count{color:var(--muted);font-size:13px;margin-top:8px}
+main{max-width:1100px;margin:auto;padding:14px 16px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.card h2{font-size:17px;margin:0 0 2px}.branch{color:var(--muted);font-size:13px}
+.meta{font-size:13px;color:var(--muted);margin:6px 0;line-height:1.6}
+.field{font-size:14px;line-height:1.65;margin:4px 0}.field b{color:var(--accent);font-weight:600}
+.warn{background:var(--warn);border:1px solid var(--warn-border);border-radius:8px;padding:8px;font-size:13px;margin:8px 0;line-height:1.5}
+.nav{display:flex;gap:8px;margin-top:10px}.nav a{flex:1;text-align:center;padding:9px;border-radius:9px;text-decoration:none;font-size:14px;border:1px solid var(--accent);color:var(--accent)}
+.nav a.ios{background:var(--accent);color:#fff}
+a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:480px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>台中早午餐與咖啡店推薦統計</h1>
+<div class="stats"><span>收錄店家 <b id="totalCount">–</b> 家</span><span>今天有營業 <b id="openCount">–</b> 家</span><span id="updatedAt"></span></div>
+</header>
+<div class="controls">
+<div class="tabs"><button id="tabBrunch" class="active">早午餐</button><button id="tabCoffee">咖啡店</button></div>
+<div class="row">
+<select id="district"></select>
+<select id="sort"><option value="mention">排序：推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option></select>
+<input type="search" id="q" placeholder="搜尋店名">
+</div>
+<div class="chips">
+<label class="chip"><input type="checkbox" id="fOpen">今天有營業</label>
+<label class="chip"><input type="checkbox" id="fHideIncentive">隱藏五星誘因店家</label>
+<label class="chip"><input type="checkbox" id="fRating">評分 4.5 分以上</label>
+<label class="chip"><input type="checkbox" id="fMaps">只看 Maps 收錄</label>
+<label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
+</div>
+<div class="count" id="showing"></div>
+</div>
+<main id="list"></main>
+<footer>資料彙整自社群推薦與 Google Maps 搜尋，每日更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
+<script>
+const DISTRICT_ORDER=["中區","東區","南區","西區","北區","西屯區","南屯區","北屯區","豐原區","東勢區","大甲區","清水區","沙鹿區","梧棲區","后里區","神岡區","潭子區","大雅區","新社區","石岡區","外埔區","大安區","烏日區","大肚區","龍井區","霧峰區","太平區","大里區","和平區"];
+let shops=[],cat="brunch";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=new Date().getDay();
+const isOpen=s=>Array.isArray(s.openWeekdays)&&s.openWeekdays.includes(today);
+function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u200d\ufeff\s]/g,"").replace(/^台中市/,"").replace(/^\d{3,5}/,"");const hit=DISTRICT_ORDER.find(x=>d.includes(x));return hit||(d||"待確認");}
+async function load(){
+ const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
+ shops.forEach(s=>s.district=normDistrict(s.district));
+ if(d.updatedAt)$("updatedAt").textContent="更新："+new Date(d.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false});
+ render();
+}
+function districtOptions(list){
+ const counts={};list.forEach(s=>counts[s.district]=(counts[s.district]||0)+1);
+ const names=[...DISTRICT_ORDER.filter(x=>counts[x]),...Object.keys(counts).filter(x=>!DISTRICT_ORDER.includes(x)).sort()];
+ const cur=$("district").value;
+ $("district").innerHTML='<option value="">全部地區（'+list.length+' 家）</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'（'+counts[n]+' 家）</option>').join("");
+ if(names.includes(cur))$("district").value=cur;
+}
+function card(s){
+ const dishes=(s.dishes||[]).map(d=>d.sourceUrl?'<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">'+esc(d.name)+'</a>':esc(d.name)).join("、");
+ const rating=s.googleRating?("★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論"+(s.googleRatingCheckedDate?"，"+esc(s.googleRatingCheckedDate)+" 查":"")+"）"):"評分待確認";
+ const incentive=s.incentiveCategory?'<div class="warn">⚠ 評論誘因：'+esc(s.incentiveCategory)+(s.incentiveTrigger?"（"+esc(s.incentiveTrigger)+"）":"")+'，評分可能灌水，請自行判斷。</div>':"";
+ const coffee=cat==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>':"";
+ const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
+ const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
+ return '<article class="card"><h2>'+esc(s.name)+'</h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
+ +'<div class="meta">'+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
+ +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
+ +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
+ +'<div class="field"><b>平均消費</b> '+esc(s.avgSpendText||"待確認")+'</div>'
+ +'<div class="field"><b>營業時間</b> '+esc(s.hoursText||"待確認")+(s.closedDaysText?"；"+esc(s.closedDaysText):"")+(s.monthlyClosedText?"；"+esc(s.monthlyClosedText):"")+'</div>'
+ +(s.rollingHours?'<div class="field">營業時間滾動調整，請以店家社群公告為準'+(s.socialUrl?'（<a href="'+esc(s.socialUrl)+'" target="_blank" rel="noopener">店家社群</a>）':"")+'</div>':"")
+ +coffee
+ +'<div class="nav"><a href="'+esc(gmaps)+'" target="_blank" rel="noopener">Google 導航</a><a class="ios" href="https://maps.apple.com/?daddr='+daddr+'&dirflg=d">iOS 地圖導航</a></div></article>';
+}
+function render(){
+ $("tabBrunch").classList.toggle("active",cat==="brunch");$("tabCoffee").classList.toggle("active",cat==="coffee");
+ $("chipCinnamon").style.display=cat==="coffee"?"":"none";
+ const base=shops.filter(s=>s.category===cat);
+ $("totalCount").textContent=base.length;$("openCount").textContent=base.filter(isOpen).length;
+ districtOptions(base);
+ let list=base.filter(s=>{
+  if($("district").value&&s.district!==$("district").value)return false;
+  if($("q").value&&!(s.name+(s.branch||"")).includes($("q").value.trim()))return false;
+  if($("fOpen").checked&&!isOpen(s))return false;
+  if($("fHideIncentive").checked&&(s.incentiveCategory||"").includes("五星"))return false;
+  if($("fRating").checked&&!(s.googleRating>=4.5))return false;
+  if($("fMaps").checked&&!(s.discoverySource==="google_maps"||s.discoverySource==="both"))return false;
+  if(cat==="coffee"&&$("fCinnamon").checked&&s.cinnamonStatus!=="有販售")return false;
+  return true;
+ });
+ const sort=$("sort").value;
+ list.sort((a,b)=>sort==="rating"?(b.googleRating||0)-(a.googleRating||0):sort==="reviews"?(b.googleReviewCount||0)-(a.googleReviewCount||0):(b.mentionCount||0)-(a.mentionCount||0));
+ $("showing").textContent="顯示 "+list.length+" / "+base.length+" 家";
+ $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。</p>';
+}
+$("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
+$("tabCoffee").onclick=()=>{cat="coffee";$("district").value="";render();};
+["district","sort","q","fOpen","fHideIncentive","fRating","fMaps","fCinnamon"].forEach(id=>$(id).addEventListener("input",render));
+load().catch(e=>{$("list").innerHTML="<p>資料載入失敗，請重新整理。</p>";});
+</script>
+</body>
+</html>
