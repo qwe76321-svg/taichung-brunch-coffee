@@ -82,7 +82,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div id="nearbyList"></div>
 </div></section>
 <main id="list"></main>
-<footer>資料彙整自社群推薦與 Google Maps 搜尋，每日更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
+<footer>資料彙整自社群推薦與 Google Maps 搜尋，每週更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
 <script>
 const DISTRICT_ORDER=["中區","東區","南區","西區","北區","西屯區","南屯區","北屯區","豐原區","東勢區","大甲區","清水區","沙鹿區","梧棲區","后里區","神岡區","潭子區","大雅區","新社區","石岡區","外埔區","大安區","烏日區","大肚區","龍井區","霧峰區","太平區","大里區","和平區"];
 let shops=[],cat="brunch",userPos=null;
@@ -165,7 +165,8 @@ function render(){
 }
 $("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
 $("tabCoffee").onclick=()=>{cat="coffee";$("district").value="";render();};
-["district","sort","fOpen","fHideIncentive","fRating","fMaps","fCinnamon"].forEach(id=>$(id).addEventListener("input",render));
+// iOS Safari 點勾選框不一定觸發 input 事件，必須同時監聽 change，否則勾了沒反應。
+["district","sort","fOpen","fHideIncentive","fRating","fMaps","fCinnamon"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
 // 中文輸入法組字中先不篩選（注音/拼音中間字元會讓結果暫時消失），選字完成後再搜尋。
 let composing=false;
 $("q").addEventListener("compositionstart",()=>composing=true);
