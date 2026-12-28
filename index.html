@@ -76,7 +76,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
 </div>
 <div class="count" id="showing"></div>
-<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。</div>
+<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -137,10 +137,13 @@ function socialMentionCount(s){
 // 少數評論不會衝高；3.5分=0、5分=35）＋評論熱度25（評論數log計分、
 // 3000則封頂）。缺評分以先驗4.3計、熱度0分。
 // socialMentionCount 只計社群網站貼文提及（部落格／Google Maps 不計）；
-// 結構化留言另計 commentMentionCount。舊資料中標題顯示「留言推薦」的
-// 社群來源已含在 socialMentionCount 內，改以0.5計，
-// 故每筆扣0.5，避免留言與貼文同權或重複計算。
+// commentMentionCount 為留言推薦計分次數，已在資料產生時做留言者去重
+// （同平台同帳號同店只計一次、明確店家自薦不計、留言者待補不去重）。
+// 舊資料沒有 socialPostMentionCount 時，標題顯示「留言推薦」的來源已含在
+// socialMentionCount 內，改以0.5計，故每筆扣0.5，避免重複計算。
 function effectiveMentions(s){
+ if(s.socialPostMentionCount!=null)
+  return Math.max(0,Math.min(6,s.socialPostMentionCount+0.5*(s.commentMentionCount||0)));
  const derived=commentRefs(s).filter(c=>c.derived).length;
  const structured=s.commentMentionCount!=null?s.commentMentionCount
   :(s.commentReferences||[]).length;
@@ -183,7 +186,10 @@ function commentRefs(s){
   platform:c.platform||platformOf({url:c.url||c.postUrl||""}),
   author:c.author||c.commenter||"",summary:c.summary||c.text||c.content||"",
   url:c.url||c.commentUrl||"",postUrl:c.postUrl||c.sourceUrl||"",
-  postTitle:c.postTitle||c.title||"",derived:false}));
+  postTitle:c.postTitle||c.title||"",derived:false,
+  countedForScore:c.countedForScore,duplicateCommenter:!!c.duplicateCommenter,
+  selfPromo:!!c.selfPromo,otherShopCount:c.otherShopCount||0,
+  possibleSameNamePlatforms:c.possibleSameNamePlatforms||[]}));
  (s.sources||[]).filter(x=>isCommentSource(x)&&isSocialSource(x)).forEach(x=>{
   if(out.some(c=>c.url===x.url||c.postUrl===x.url))return;
   out.push({platform:platformOf(x),author:"",summary:"",
@@ -217,24 +223,33 @@ function socialSection(s){
  const platText=Object.entries(counts).map(([p,c])=>p+" "+c+" 篇").join("、");
  const titles=[...new Set(src.map(x=>x.title).filter(Boolean))];
  const dishes=(s.dishes||[]).map(d=>d.name).filter(Boolean);
- const savedSummary=s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary
-  ||src.map(x=>x.summary).find(Boolean)||"";
- // 資料目前沒有貼文內文摘要欄位：只用已記錄的提及次數、平台、貼文標題與
- // 推薦品項組摘要，不捏造貼文內容，並明說內文摘要待補。
- const summary=savedSummary||("共 "+mention+" 次社群提及，已記錄 "+src.length+" 篇來源連結"+(platText?"（"+platText+"）":"")
+ const savedSummary=s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||"";
+ const scoredComments=s.commentMentionCount||0;
+ const summary=savedSummary||("社群貼文提及 "+mention+" 次"
+  +(comments.length?"、留言推薦 "+comments.length+" 則（留言者去重後計分 "+scoredComments+" 則）":"")
+  +"，已記錄 "+src.length+" 篇貼文來源連結"+(platText?"（"+platText+"）":"")
   +(titles.length?"；來源貼文包括《"+titles.slice(0,3).join("》《")+"》":"")
-  +(dishes.length?"；貼文推薦品項："+dishes.join("、"):"")
-  +"。貼文內容摘要待補，以下為全部來源連結。");
- const links=src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a></li>').join("");
+  +(dishes.length?"；推薦品項："+dishes.join("、"):"")
+  +"。以下為全部社群來源連結。");
+ const links=src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>'
+  +(x.summary?'：'+esc(x.summary):"")+'</li>').join("");
  const commentHtml=comments.length
-  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，綜合分以貼文提及一半權重計）</div><ul>'
+  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，留言者去重後計分 '+scoredComments+' 則，綜合分以貼文提及一半權重計）</div><ul>'
    +comments.map(c=>{
      const link=c.url
       ?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看留言</a>'
        +(c.postUrl?'（<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">所屬貼文</a>）':"")
       :(c.postUrl?'<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">留言所在貼文'+(c.postTitle?"《"+esc(c.postTitle)+"》":"")+'</a>':"連結待補");
+     const notes=[];
+     if(c.selfPromo)notes.push("店家自薦，不計分");
+     if(c.duplicateCommenter)notes.push("同帳號重複留言，計分只計一次");
+     if(c.otherShopCount)notes.push("此留言者也推薦了其他 "+c.otherShopCount+" 家");
+     if(c.possibleSameNamePlatforms&&c.possibleSameNamePlatforms.length)
+      notes.push("同名帳號也出現在 "+c.possibleSameNamePlatforms.join("、")+"，可能為同一人（未合併計分）");
+     if(!c.author)notes.push("留言者待補，無法去重");
      return '<li>'+esc(c.platform)+(c.author?"・留言者 "+esc(c.author):"・留言者待補")
-      +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link+'</li>';
+      +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link
+      +(notes.length?' <small>（'+esc(notes.join("；"))+'）</small>':"")+'</li>';
     }).join("")+'</ul>'
   :"";
  return '<div class="social"><div class="field"><b>社群推薦</b></div><p>'+esc(summary)+'</p>'
@@ -263,7 +278,7 @@ function card(s){
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
  const sc=composite(s);
  return '<article class="card"><h2>'+esc(s.name)+incentiveTag+'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span></h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
- +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（社群提及 '+socialMentionCount(s)+' 次）</small></span></div>'
+ +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（貼文提及 '+socialMentionCount(s)+' 次＋留言計分 '+(s.commentMentionCount||0)+' 則）</small></span></div>'
  +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'</span>・'+timesText(distOf(s))+'（估算）<br>':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
  +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
