@@ -75,6 +75,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip"><input type="checkbox" id="fRating">評分 4.5 分以上</label>
 <label class="chip"><input type="checkbox" id="fMaps">只看 Maps 收錄</label>
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
+<label class="chip"><input type="checkbox" id="fTiramisu">有提拉米蘇</label>
 </div>
 <div class="count" id="showing"></div>
 <div class="sort-note" id="sortNote">綜合推薦＝社群貼文／留言＋Google 評分＋評論熱度；五星／打卡誘因店只註記、不隱藏。每週更新。<details><summary>說明</summary><div class="full">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div></details></div>
@@ -298,7 +299,9 @@ function card(s){
  const rating=s.googleRating?("★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論"+(s.googleRatingCheckedDate?"，"+esc(s.googleRatingCheckedDate)+" 查":"")+"）"):"評分待確認";
  const incentive=hasIncentive(s)?'<div class="warn">⚠ 評論誘因註記：'+esc(s.incentiveCategory||"評論誘因")+(s.incentiveTrigger?"（"+esc(s.incentiveTrigger)+"）":"")+'，評分可能灌水，請自行判斷。</div>':"";
  const incentiveTag=hasIncentive(s)?'<span class="tag incentive">⚠ '+( /五星/.test((s.incentiveCategory||"")+(s.incentiveTrigger||""))?"五星誘因":"評論誘因")+'</span>':"";
- const coffee=s.category==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>':"";
+ const tiramisu='<div class="field"><b>提拉米蘇</b> '+esc(s.tiramisuStatus||"待確認")+(s.tiramisuPriceText?" "+esc(s.tiramisuPriceText):"")+(s.tiramisuTasteText?"，"+esc(s.tiramisuTasteText):"")+'</div>';
+ const coffee=s.category==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>'+tiramisu
+  :(s.tiramisuStatus==="有販售"||s.tiramisuPriceText||s.tiramisuTasteText?tiramisu:"");
  const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
  const sc=composite(s);
@@ -331,6 +334,7 @@ function render(){
   if($("fRating").checked&&!(s.googleRating>=4.5))return false;
   if($("fMaps").checked&&!(s.discoverySource==="google_maps"||s.discoverySource==="both"))return false;
   if($("fCinnamon").checked&&s.cinnamonStatus!=="有販售")return false;
+  if($("fTiramisu").checked&&s.tiramisuStatus!=="有販售")return false;
   return true;
  });
  // 誘因店家不隱藏、無勾選選項，只在店名後與卡片上註記（使用者 2026-12-28 決定）。
@@ -351,7 +355,7 @@ function render(){
 $("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
 $("tabCoffee").onclick=()=>{cat="coffee";$("district").value="";render();};
 // iOS Safari 點勾選框不一定觸發 input 事件，必須同時監聽 change，否則勾了沒反應。
-["district","sort","fOpen","fRating","fMaps","fCinnamon"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
+["district","sort","fOpen","fRating","fMaps","fCinnamon","fTiramisu"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
 // 中文輸入法組字中先不篩選（注音/拼音中間字元會讓結果暫時消失），選字完成後再搜尋。
 let composing=false;
 $("q").addEventListener("compositionstart",()=>composing=true);
