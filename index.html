@@ -46,6 +46,12 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 .tag.open{color:#2e7d32;border-color:#2e7d32}
 .near-item .nav{margin-top:6px}.near-item .nav a{padding:6px 0;font-size:13px}
 .dist-badge{color:var(--accent);font-weight:700}
+.score{display:inline-block;background:#f3e7d8;color:var(--accent);border-radius:8px;padding:2px 8px;font-weight:700;font-size:13px;margin:4px 0}
+.score small{font-weight:400;color:var(--muted)}
+.social{border-top:1px dashed var(--border);margin-top:8px;padding-top:8px}
+.social p{margin:4px 0;font-size:14px;line-height:1.65}
+.social ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.7;word-break:break-all}
+.sort-note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
 @media(max-width:480px){main{grid-template-columns:1fr}}
 </style>
 </head>
@@ -59,17 +65,18 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div class="tabs"><button id="tabBrunch" class="active">早午餐</button><button id="tabCoffee">咖啡店</button></div>
 <div class="row">
 <select id="district"></select>
-<select id="sort"><option value="mention">排序：推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option><option value="distance" id="sortDist" disabled>排序：距離（先定位）</option></select>
+<select id="sort"><option value="composite" selected>排序：綜合推薦</option><option value="mention">排序：社群推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option><option value="distance" id="sortDist" disabled>排序：距離（先定位）</option></select>
 <input type="search" id="q" placeholder="搜尋店名（早午餐＋咖啡店）" enterkeyhint="search" autocomplete="off"><button id="clearQ" type="button">清除</button>
 </div>
 <div class="chips">
 <label class="chip"><input type="checkbox" id="fOpen">今天有營業</label>
-<label class="chip"><input type="checkbox" id="fHideIncentive">隱藏五星誘因店家</label>
+<label class="chip"><input type="checkbox" id="fHideIncentive">隱藏五星／打卡誘因店家</label>
 <label class="chip"><input type="checkbox" id="fRating">評分 4.5 分以上</label>
 <label class="chip"><input type="checkbox" id="fMaps">只看 Maps 收錄</label>
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
 </div>
 <div class="count" id="showing"></div>
+<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（提及次數，log 計分、上限 6 次）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。</div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -101,11 +108,76 @@ function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u20
 // 搜尋正規化：全形轉半形、英文小寫、去掉空白與常見標點，讓「coffee stopover」「COFFEE」「孔 雀」都找得到。
 const normSearch=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s\u200b-\u200d\ufeff·・.,，。、\-_/&'’"()（）【】\[\]]/g,"");
 function searchText(s){
- if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" ")].filter(Boolean).join(" "));
+ if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" "),
+  (s.sources||[]).map(x=>[x.platform,x.title].filter(Boolean).join(" ")).join(" "),
+  s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||""].filter(Boolean).join(" "));
  return s._search;
 }
 const queryTokens=()=>$("q").value.trim().split(/\s+/).map(normSearch).filter(Boolean);
 const matchesQuery=(s,tokens)=>tokens.every(t=>searchText(s).includes(t));
+// 綜合推薦分（滿分100）：社群推薦40（提及次數log計分、上限6次）＋Google評分35
+// （貝氏校正：以4.3分、50則評論為先驗，少數評論不會衝高；3.5分=0、5分=35）
+// ＋評論熱度25（評論數log計分、3000則封頂）。缺評分以先驗4.3計、熱度0分。
+function composite(s){
+ if(s._score)return s._score;
+ const mention=Math.min(s.mentionCount||0,6);
+ const social=40*Math.log1p(mention)/Math.log1p(6);
+ const n=s.googleReviewCount||0;
+ const adjRating=s.googleRating?((n*s.googleRating+50*4.3)/(n+50)):4.3;
+ const rating=35*Math.max(0,Math.min(1,(adjRating-3.5)/1.5));
+ const volume=25*Math.min(1,Math.log10(1+n)/Math.log10(3001));
+ s._score={total:social+rating+volume,social,rating,volume,adjRating};
+ return s._score;
+}
+const hasIncentive=s=>!!((s.incentiveCategory||"").trim()||(s.incentiveTrigger||"").trim());
+function platformOf(x){
+ if(x.platform)return x.platform;
+ const u=x.url||"";
+ if(/instagram\.com/.test(u))return"Instagram";
+ if(/facebook\.com|fb\.com/.test(u))return"Facebook";
+ if(/threads\.(com|net)/.test(u))return"Threads";
+ if(/dcard\.tw/.test(u))return"Dcard";
+ if(/youtube\.com|youtu\.be/.test(u))return"YouTube";
+ if(/tiktok\.com/.test(u))return"TikTok";
+ if(/google\.com\/maps/.test(u))return"Google Maps";
+ return"公開部落格/論壇";
+}
+// 社群推薦來源：sources[] 中排除 Google Maps 商家頁，全部列出不只一條。
+function socialSources(s){
+ const seen=new Set(),out=[];
+ const add=(platform,title,url,summary)=>{
+  if(!url||seen.has(url))return;
+  const p=platform||platformOf({url});
+  if(p==="Google Maps")return;
+  seen.add(url);out.push({platform:p,title:title||"",url,summary:summary||""});
+ };
+ (s.sources||[]).forEach(x=>add(x.platform,x.title,x.url,x.summary));
+ (s.socialPosts||s.recommendationPosts||s.posts||[]).forEach(x=>{
+  if(typeof x==="string")add("", "", x, "");
+  else add(x.platform,x.title,x.url||x.sourceUrl,x.summary||x.excerpt||x.content);
+ });
+ return out;
+}
+function socialSection(s){
+ const src=socialSources(s);
+ const mention=s.mentionCount||0;
+ if(!src.length&&!mention)return"";
+ const counts={};src.forEach(x=>counts[x.platform]=(counts[x.platform]||0)+1);
+ const platText=Object.entries(counts).map(([p,c])=>p+" "+c+" 篇").join("、");
+ const titles=[...new Set(src.map(x=>x.title).filter(Boolean))];
+ const dishes=(s.dishes||[]).map(d=>d.name).filter(Boolean);
+ const savedSummary=s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary
+  ||src.map(x=>x.summary).find(Boolean)||"";
+ // 資料目前沒有貼文內文摘要欄位：只用已記錄的提及次數、平台、貼文標題與
+ // 推薦品項組摘要，不捏造貼文內容，並明說內文摘要待補。
+ const summary=savedSummary||("共 "+mention+" 次社群提及，已記錄 "+src.length+" 篇來源連結"+(platText?"（"+platText+"）":"")
+  +(titles.length?"；來源貼文包括《"+titles.slice(0,3).join("》《")+"》":"")
+  +(dishes.length?"；貼文推薦品項："+dishes.join("、"):"")
+  +"。貼文內容摘要待補，以下為全部來源連結。");
+ const links=src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a></li>').join("");
+ return '<div class="social"><div class="field"><b>社群推薦</b></div><p>'+esc(summary)+'</p>'
+  +(links?'<ul>'+links+'</ul>':'<p>來源連結待補。</p>')+'</div>';
+}
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
  shops.forEach(s=>s.district=normDistrict(s.district));
@@ -126,7 +198,9 @@ function card(s){
  const coffee=s.category==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div><div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>':"";
  const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
+ const sc=composite(s);
  return '<article class="card"><h2>'+esc(s.name)+'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span></h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
+ +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（提及 '+(s.mentionCount||0)+' 次）</small></span></div>'
  +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'</span>・'+timesText(distOf(s))+'（估算）<br>':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
  +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
@@ -134,6 +208,7 @@ function card(s){
  +'<div class="field"><b>營業時間</b> '+esc(s.hoursText||"待確認")+(s.closedDaysText?"；"+esc(s.closedDaysText):"")+(s.monthlyClosedText?"；"+esc(s.monthlyClosedText):"")+'</div>'
  +(s.rollingHours?'<div class="field">營業時間滾動調整，請以店家社群公告為準'+(s.socialUrl?'（<a href="'+esc(s.socialUrl)+'" target="_blank" rel="noopener">店家社群</a>）':"")+'</div>':"")
  +coffee
+ +socialSection(s)
  +'<div class="nav"><a href="'+esc(gmaps)+'" target="_blank" rel="noopener">Google 導航</a><a class="ios" href="https://maps.apple.com/?daddr='+daddr+'&dirflg=d">iOS 地圖導航</a></div></article>';
 }
 function render(){
@@ -146,21 +221,31 @@ function render(){
  const base=searching?shops:catBase;
  $("clearQ").style.display=$("q").value?"":"none";
  districtOptions(base);
+ // 先套用地區/搜尋/其他勾選，再處理誘因隱藏，才能正確顯示隱藏家數。
  let list=base.filter(s=>{
   if($("district").value&&s.district!==$("district").value)return false;
   if(searching&&!matchesQuery(s,tokens))return false;
   if($("fOpen").checked&&!isOpen(s))return false;
-  if($("fHideIncentive").checked&&(s.incentiveCategory||"").includes("五星"))return false;
   if($("fRating").checked&&!(s.googleRating>=4.5))return false;
   if($("fMaps").checked&&!(s.discoverySource==="google_maps"||s.discoverySource==="both"))return false;
   if($("fCinnamon").checked&&s.cinnamonStatus!=="有販售")return false;
   return true;
  });
+ // 隱藏所有被註記評論誘因的店（五星、打卡送、評論換贈品等），不只含「五星」者。
+ const incentiveInList=list.filter(hasIncentive).length;
+ if($("fHideIncentive").checked)list=list.filter(s=>!hasIncentive(s));
  const sort=$("sort").value;
- list.sort((a,b)=>sort==="distance"?((distOf(a)??1e12)-(distOf(b)??1e12)):sort==="rating"?(b.googleRating||0)-(a.googleRating||0):sort==="reviews"?(b.googleReviewCount||0)-(a.googleReviewCount||0):(b.mentionCount||0)-(a.mentionCount||0));
- $("showing").textContent=searching
+ $("sortNote").style.display=sort==="composite"?"":"none";
+ list.sort((a,b)=>sort==="distance"?((distOf(a)??1e12)-(distOf(b)??1e12))
+  :sort==="rating"?(b.googleRating||0)-(a.googleRating||0)
+  :sort==="reviews"?(b.googleReviewCount||0)-(a.googleReviewCount||0)
+  :sort==="mention"?(b.mentionCount||0)-(a.mentionCount||0)
+  :(composite(b).total-composite(a).total)||((b.mentionCount||0)-(a.mentionCount||0))
+   ||((b.googleRating||0)-(a.googleRating||0))||((b.googleReviewCount||0)-(a.googleReviewCount||0)));
+ $("showing").textContent=(searching
   ?"搜尋「"+$("q").value.trim()+"」：顯示 "+list.length+" 家（早午餐 "+list.filter(s=>s.category==="brunch").length+"、咖啡店 "+list.filter(s=>s.category==="coffee").length+"）"
-  :"顯示 "+list.length+" / "+base.length+" 家";
+  :"顯示 "+list.length+" / "+base.length+" 家")
+  +($("fHideIncentive").checked?"；已隱藏 "+incentiveInList+" 家五星／打卡／評論誘因店家":"");
  $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。可以清除搜尋，或放寬地區／勾選篩選再試。</p>';
 }
 $("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
