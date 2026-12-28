@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#faf7f2;--card:#fff;--text:#2b2118;--muted:#7a6a5c;--accent:#b5651d;--border:#e8ddd2;--warn:#fff3e0;--warn-border:#e8a33d}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
-header{padding:20px 16px 8px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0 0 8px}
+header{padding:14px 16px 4px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0 0 8px}
 .stats{display:flex;gap:16px;color:var(--muted);font-size:14px;flex-wrap:wrap}.stats b{color:var(--text);font-size:18px}
 .controls{max-width:1100px;margin:auto;padding:10px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border)}
 .tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);border-radius:10px;font-size:16px;cursor:pointer}
@@ -53,7 +53,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 .social p{margin:4px 0;font-size:14px;line-height:1.65}
 .social ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.7;word-break:break-all}
 .more-btn{display:inline-block;margin:4px 0 2px;padding:3px 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--accent);font-size:13px;cursor:pointer;max-width:100%}
-.sort-note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
+.sort-note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}.sort-note details{display:inline}.sort-note summary{display:inline;cursor:pointer;color:var(--accent);white-space:nowrap}.sort-note .full{margin-top:6px;max-width:100%;word-break:break-word}
 @media(max-width:480px){main{grid-template-columns:1fr}}
 </style>
 </head>
@@ -77,7 +77,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
 </div>
 <div class="count" id="showing"></div>
-<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div>
+<div class="sort-note" id="sortNote">綜合推薦＝社群貼文／留言＋Google 評分＋評論熱度；五星／打卡誘因店只註記、不隱藏。每週更新。<details><summary>說明</summary><div class="full">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div></details></div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -276,7 +276,7 @@ function socialSection(s){
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
  shops.forEach(s=>s.district=normDistrict(s.district));
- if(d.updatedAt)$("updatedAt").textContent="更新："+new Date(d.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false});
+ if(d.updatedAt)$("updatedAt").textContent="更新："+new Date(d.updatedAt).toLocaleDateString("zh-TW",{timeZone:"Asia/Taipei"});
  render();
 }
 function districtOptions(list){
