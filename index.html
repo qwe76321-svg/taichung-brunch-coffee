@@ -60,28 +60,32 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 #draw .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
 #draw h2{font-size:19px;margin:0 0 6px}
 #draw .sub{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:10px}
-.draw-stage{position:relative;height:340px;margin:8px auto 4px;max-width:420px;overflow:hidden}
-.tube-wrap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:210px;height:300px}
+.draw-stage{position:relative;height:360px;margin:8px auto 4px;max-width:420px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse 90% 55% at 50% 30%,#fff3d6 0%,#f7e3bd 45%,#ecd3a3 100%)}
+.draw-stage:before{content:"";position:absolute;left:6%;right:6%;bottom:14px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(90,45,10,.35),transparent 70%)}
+.tube-wrap{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:220px;height:320px;transform-origin:50% 92%}
 .tube-wrap.shaking{animation:tubeShake 2s ease-in-out}
-@keyframes tubeShake{0%,100%{transform:translateX(-50%) rotate(0)}8%{transform:translateX(-54%) rotate(-7deg)}16%{transform:translateX(-46%) rotate(7deg)}24%{transform:translateX(-55%) rotate(-8deg)}32%{transform:translateX(-45%) rotate(8deg)}40%{transform:translateX(-54%) rotate(-6deg)}48%{transform:translateX(-46%) rotate(6deg)}56%{transform:translateX(-53%) rotate(-5deg)}64%{transform:translateX(-47%) rotate(5deg)}72%{transform:translateX(-52%) rotate(-3deg)}80%{transform:translateX(-48%) rotate(3deg)}90%{transform:translateX(-51%) rotate(-1deg)}}
-.sticks{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:170px;height:190px}
-.stick{position:absolute;bottom:0;width:24px;height:178px;background:linear-gradient(#f7e3b0,#eccd8a);border:1px solid #c9a24d;border-radius:6px 6px 3px 3px;transform-origin:50% 100%;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.stick span{writing-mode:vertical-rl;font-size:12px;line-height:24px;letter-spacing:1px;color:#6b4a12;display:block;height:100%;overflow:hidden;text-align:center;padding-top:6px;white-space:nowrap}
-.stick.putting{animation:stickIn .55s ease-out both}
-@keyframes stickIn{from{transform:translateY(-190px) rotate(var(--tilt))}60%{transform:translateY(8px) rotate(var(--tilt))}to{transform:translateY(0) rotate(var(--tilt))}}
-.stick.bouncing{animation:stickBounce .32s ease-in-out infinite alternate}
-@keyframes stickBounce{from{transform:translateY(0) rotate(var(--tilt))}to{transform:translateY(-16px) rotate(calc(var(--tilt) * -1))}}
-.stick.winner{transition:transform .7s cubic-bezier(.2,1.4,.4,1);transform:translateY(-86px) rotate(0deg)!important;z-index:6;background:linear-gradient(#fff2c9,#ffd968);border-color:var(--accent)}
-.tube{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:190px;height:150px;background:linear-gradient(90deg,#8a4b1f,#b5651d 30%,#d98a3d 50%,#b5651d 72%,#7c421a);border-radius:10px 10px 22px 22px;z-index:5;box-shadow:inset 0 -14px 20px rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.18)}
-.tube:before{content:"";position:absolute;top:-13px;left:2px;right:2px;height:26px;border-radius:50%;background:#5d3312;box-shadow:inset 0 4px 8px rgba(0,0,0,.55)}
-.tube .label{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:#fdf6e3;color:#8a4b1f;border:1px solid #d9b96a;border-radius:8px;padding:6px 14px;font-size:18px;font-weight:700;letter-spacing:4px;white-space:nowrap}
+@keyframes tubeShake{0%,100%{transform:translateX(-50%) translateY(0) rotate(0)}6%{transform:translateX(-56%) translateY(-7px) rotate(-9deg)}13%{transform:translateX(-44%) translateY(2px) rotate(9deg)}20%{transform:translateX(-57%) translateY(-9px) rotate(-11deg)}27%{transform:translateX(-43%) translateY(1px) rotate(10deg)}34%{transform:translateX(-55%) translateY(-8px) rotate(-8deg)}41%{transform:translateX(-45%) translateY(2px) rotate(8deg)}48%{transform:translateX(-54%) translateY(-6px) rotate(-7deg)}55%{transform:translateX(-46%) translateY(1px) rotate(6deg)}62%{transform:translateX(-53%) translateY(-5px) rotate(-5deg)}69%{transform:translateX(-47%) translateY(0) rotate(5deg)}76%{transform:translateX(-52%) translateY(-3px) rotate(-3deg)}84%{transform:translateX(-48%) translateY(0) rotate(3deg)}92%{transform:translateX(-51%) translateY(-1px) rotate(-1deg)}}
+.sticks{position:absolute;left:50%;bottom:122px;transform:translateX(-50%);width:176px;height:205px}
+.stick{position:absolute;bottom:0;width:19px;height:196px;background:linear-gradient(90deg,#d9b06a,#f2d894 35%,#e8c87e 65%,#cfa354);border:1px solid #a97e35;border-radius:9px 9px 3px 3px;transform-origin:50% 100%;box-shadow:0 1px 3px rgba(60,35,5,.3)}
+.stick:before{content:"";position:absolute;top:0;left:0;right:0;height:14px;border-radius:9px 9px 0 0;background:linear-gradient(#c62f22,#a51f16);border-bottom:2px solid #d9a441}
+.stick span{writing-mode:vertical-rl;font-size:11.5px;line-height:19px;letter-spacing:1px;color:#5d3d0e;display:block;height:100%;overflow:hidden;text-align:center;padding-top:20px;white-space:nowrap;font-weight:600}
+.stick.putting{animation:stickIn .72s cubic-bezier(.3,.7,.4,1) both}
+@keyframes stickIn{0%{transform:translate(38px,-300px) rotate(calc(var(--tilt) + 26deg));opacity:0}18%{opacity:1}45%{transform:translate(-10px,-150px) rotate(calc(var(--tilt) - 12deg))}68%{transform:translate(5px,-52px) rotate(calc(var(--tilt) + 6deg))}84%{transform:translate(0,calc(var(--depth) + 12px)) rotate(var(--tilt))}100%{transform:translate(0,var(--depth)) rotate(var(--tilt))}}
+.stick.bouncing{animation:stickChaos var(--dur) ease-in-out infinite alternate;animation-delay:var(--cdelay)}
+@keyframes stickChaos{0%{transform:translate(calc(var(--jx) * -1),var(--depth)) rotate(calc(var(--tilt) - var(--rot)))}22%{transform:translate(var(--jx),calc(var(--depth) - var(--amp))) rotate(calc(var(--tilt) + var(--rot)))}45%{transform:translate(calc(var(--jx) * .4),calc(var(--depth) - var(--amp) * .35)) rotate(calc(var(--tilt) - var(--rot) * 1.5))}68%{transform:translate(calc(var(--jx) * -1.3),calc(var(--depth) - var(--amp) * 1.25)) rotate(calc(var(--tilt) + var(--rot) * .7))}86%{transform:translate(calc(var(--jx) * .8),calc(var(--depth) - var(--amp) * .55)) rotate(calc(var(--tilt) - var(--rot) * .5))}100%{transform:translate(var(--jx),calc(var(--depth) - var(--amp) * .9)) rotate(calc(var(--tilt) + var(--rot) * 1.3))}}
+.stick.settled{transition:transform .55s ease,opacity .55s ease;transform:translate(0,34px) rotate(var(--tilt))!important;opacity:.82}
+.stick.winner{transition:transform .75s cubic-bezier(.18,1.55,.35,1);transform:translateY(-112px) rotate(0deg) scale(1.14)!important;z-index:7;background:linear-gradient(90deg,#e9c46a,#fff0bd 40%,#ffd968 70%,#e0aa3e);border-color:#b8860b;box-shadow:0 0 22px rgba(255,190,40,.85),0 4px 10px rgba(60,35,5,.35)}
+.tube{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:196px;height:158px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 27px),linear-gradient(90deg,#6e1d12,#a52a18 22%,#c0391f 50%,#a52a18 78%,#5f180e);border:2px solid #7c2113;border-radius:12px 12px 24px 24px;z-index:5;box-shadow:inset 0 -16px 22px rgba(0,0,0,.35),inset 0 10px 14px rgba(255,200,120,.22),0 7px 16px rgba(60,25,5,.3)}
+.tube:before{content:"";position:absolute;top:-14px;left:1px;right:1px;height:28px;border-radius:50%;background:radial-gradient(ellipse at center,#2b1206 55%,#4a2110 78%,#8a5a24 96%);box-shadow:inset 0 5px 9px rgba(0,0,0,.7),0 0 0 3px #c9973f}
+.tube:after{content:"";position:absolute;left:0;right:0;bottom:16px;height:9px;background:linear-gradient(90deg,#8a5f1c,#e6bc5e 30%,#f4d67c 50%,#e6bc5e 72%,#8a5f1c)}
+.tube .label{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:linear-gradient(#8f1f14,#6e150c);color:#f6cf6b;border:2px solid #e6bc5e;border-radius:10px;padding:4px 20px 6px;font-size:34px;font-weight:700;letter-spacing:2px;line-height:1.15;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 2px rgba(246,207,107,.35);text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .draw-btn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-top:10px}
 .draw-btn:disabled{opacity:.55}
 .draw-status{text-align:center;color:var(--muted);font-size:14px;min-height:22px;margin-top:8px}
 #drawResult{margin-top:14px}
 #drawResult .card{border:2px solid var(--accent)}
 #drawResult .picked{text-align:center;font-size:15px;color:var(--accent);font-weight:700;margin-bottom:8px}
-@media(max-width:480px){.draw-stage{height:320px}.tabs button{font-size:15px;padding:10px 4px}}
+@media(max-width:480px){.draw-stage{height:340px}.tabs button{font-size:15px;padding:10px 4px}}
 
 </style>
 </head>
@@ -121,7 +125,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 
 <section id="draw"><div class="box">
 <h2>吃什麼好呢</h2>
-<div class="sub">勾選想抽的類別，把寫著店名的籤放入籤筒，搖一搖，隨機選一家。</div>
+<div class="sub">勾選想抽的類別，像廟裡求籤一樣把寫著店名的籤一支支放入籤筒，搖一搖，隨機選一家。</div>
 <div class="chips" style="margin-top:0">
 <label class="chip"><input type="checkbox" id="dBrunch" checked>早午餐</label>
 <label class="chip"><input type="checkbox" id="dCoffee" checked>咖啡店</label>
@@ -131,7 +135,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div class="draw-stage">
 <div class="tube-wrap" id="tubeWrap">
 <div class="sticks" id="sticks"></div>
-<div class="tube"><div class="label">籤筒</div></div>
+<div class="tube"><div class="label">籤</div></div>
 </div>
 </div>
 <button class="draw-btn" id="drawBtn" type="button">放入籤筒，開始抽籤</button>
@@ -482,12 +486,19 @@ function sampleSticks(list,winner){
 function renderSticks(stickShops,winner,phase){
  const n=stickShops.length;
  $("sticks").innerHTML=stickShops.map((s,i)=>{
-  const left=n>1?(i/(n-1))*82+4:42;
-  const tilt=((i%5)-2)*3.5;
-  const cls="stick"+(phase==="putting"?" putting":"")+(s===winner&&phase==="winner"?" winner":"");
-  const delay=phase==="putting"?' style="left:'+left+'%;--tilt:'+tilt+'deg;transform:rotate('+tilt+'deg);animation-delay:'+(i*55)+'ms"'
-   :' style="left:'+left+'%;--tilt:'+tilt+'deg;transform:rotate('+tilt+'deg)"';
-  return '<div class="'+cls+'"'+delay+'><span>'+esc(s.name.slice(0,9))+'</span></div>';
+  const left=n>1?(i/(n-1))*84+3:42;
+  const tilt=((i%7)-3)*3.2;
+  const depth=((i*37)%5)*5;                 // 落點深淺不一
+  const amp=12+((i*53)%26);                 // 跳動幅度 12~37px
+  const rot=7+((i*29)%13);                  // 混亂擺角 7~19deg
+  const dur=(0.17+((i*41)%20)/100).toFixed(2); // 每支速度不一 .17~.36s
+  const jx=((i*31)%13)-6;                   // 左右竄動
+  const cls="stick"+(phase==="putting"?" putting":"")+(phase==="winner"?(s===winner?" winner":" settled"):"");
+  const vars="left:"+left+"%;--tilt:"+tilt+"deg;--depth:"+depth+"px;--amp:"+amp+"px;--rot:"+rot+"deg;--dur:"+dur+"s;--jx:"+jx+"px;--cdelay:-"+((i*67)%300)+"ms;z-index:"+(phase==="winner"&&s===winner?7:i);
+  const style=phase==="putting"
+   ?' style="'+vars+';animation-delay:'+(i*80)+'ms"'
+   :' style="'+vars+';transform:translate(0,'+depth+'px) rotate('+tilt+'deg)"';
+  return '<div class="'+cls+'"'+style+'><span>'+esc(s.name.slice(0,9))+'</span></div>';
  }).join("");
 }
 function drawCard(s){
@@ -521,23 +532,23 @@ $("drawBtn").onclick=()=>{
  $("drawResult").innerHTML="";
  const winner=list[Math.floor(Math.random()*list.length)];
  const stickShops=sampleSticks(list,winner);
- $("drawStatus").textContent="把 "+list.length+" 家店的籤放入籤筒…（籤面顯示其中 "+stickShops.length+" 支店名籤）";
+ $("drawStatus").textContent="將籤一支支放入籤筒…（共 "+list.length+" 家，籤面顯示其中 "+stickShops.length+" 支店名籤）";
  renderSticks(stickShops,winner,"putting");
  setTimeout(()=>{
-  $("drawStatus").textContent="搖籤筒中…";
+  $("drawStatus").textContent="搖籤中，籤枝亂跳…";
   document.querySelectorAll("#sticks .stick").forEach(el=>{el.classList.remove("putting");el.classList.add("bouncing");});
   $("tubeWrap").classList.add("shaking");
   setTimeout(()=>{
    $("tubeWrap").classList.remove("shaking");
    document.querySelectorAll("#sticks .stick").forEach(el=>el.classList.remove("bouncing"));
    renderSticks(stickShops,winner,"winner");
-   $("drawStatus").textContent="抽中了！";
+   $("drawStatus").textContent="籤跳出來了！";
    $("drawResult").innerHTML=drawCard(winner);
    $("drawBtn").textContent="再抽一次";
    drawing=false;setDrawControlsDisabled(false);
    $("drawResult").scrollIntoView({behavior:"smooth",block:"nearest"});
   },2000);
- },stickShops.length*55+650);
+ },stickShops.length*80+800);
 };
 ["dBrunch","dCoffee","dExclude"].forEach(id=>{
  const onChange=()=>{if(drawing)return;drawCountText();idleSticks();$("drawResult").innerHTML="";$("drawStatus").textContent="";};
