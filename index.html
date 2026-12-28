@@ -76,7 +76,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
 </div>
 <div class="count" id="showing"></div>
-<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（提及次數，log 計分、上限 6 次）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。</div>
+<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。</div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -110,18 +110,28 @@ const normSearch=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s\u
 function searchText(s){
  if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" "),
   (s.sources||[]).map(x=>[x.platform,x.title].filter(Boolean).join(" ")).join(" "),
-  s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||""].filter(Boolean).join(" "));
+  s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||"",
+  (s.commentReferences||[]).map(c=>[c.platform,c.author,c.summary].filter(Boolean).join(" ")).join(" ")].filter(Boolean).join(" "));
  return s._search;
 }
 const queryTokens=()=>$("q").value.trim().split(/\s+/).map(normSearch).filter(Boolean);
 const matchesQuery=(s,tokens)=>tokens.every(t=>searchText(s).includes(t));
-// 綜合推薦分（滿分100）：社群推薦40（提及次數log計分、上限6次）＋Google評分35
-// （貝氏校正：以4.3分、50則評論為先驗，少數評論不會衝高；3.5分=0、5分=35）
-// ＋評論熱度25（評論數log計分、3000則封頂）。缺評分以先驗4.3計、熱度0分。
+// 綜合推薦分（滿分100）：社群推薦40（貼文提及1次計1、留言推薦1次計0.5，
+// log計分、上限6）＋Google評分35（貝氏校正：以4.3分、50則評論為先驗，
+// 少數評論不會衝高；3.5分=0、5分=35）＋評論熱度25（評論數log計分、
+// 3000則封頂）。缺評分以先驗4.3計、熱度0分。
+// mentionCount 計貼文提及；結構化留言另計 commentMentionCount。
+// 舊資料中標題顯示「留言推薦」的來源已含在 mentionCount 內，改以0.5計，
+// 故每筆扣0.5，避免留言與貼文同權或重複計算。
+function effectiveMentions(s){
+ const derived=commentRefs(s).filter(c=>c.derived).length;
+ const structured=s.commentMentionCount!=null?s.commentMentionCount
+  :(s.commentReferences||[]).length;
+ return Math.max(0,Math.min(6,(s.mentionCount||0)-0.5*derived+0.5*structured));
+}
 function composite(s){
  if(s._score)return s._score;
- const mention=Math.min(s.mentionCount||0,6);
- const social=40*Math.log1p(mention)/Math.log1p(6);
+ const social=40*Math.log1p(effectiveMentions(s))/Math.log1p(6);
  const n=s.googleReviewCount||0;
  const adjRating=s.googleRating?((n*s.googleRating+50*4.3)/(n+50)):4.3;
  const rating=35*Math.max(0,Math.min(1,(adjRating-3.5)/1.5));
@@ -142,7 +152,26 @@ function platformOf(x){
  if(/google\.com\/maps/.test(u))return"Google Maps";
  return"公開部落格/論壇";
 }
-// 社群推薦來源：sources[] 中排除 Google Maps 商家頁，全部列出不只一條。
+// 留言參考：優先用結構化 commentReferences（平台/留言者/摘要/留言或貼文連結）；
+// 舊資料沒有留言欄位時，來源標題明確寫「留言推薦/留言提及」者列為留言參考，
+// 連結標明為留言所在貼文，留言者與留言內容待補，不捏造。
+function isCommentSource(x){
+ return x&&(x.type==="comment"||x.type==="留言"||/留言(推薦|提及|推)/.test(x.title||""));
+}
+function commentRefs(s){
+ const out=(s.commentReferences||s.comments||s.commentSources||[]).map(c=>({
+  platform:c.platform||platformOf({url:c.url||c.postUrl||""}),
+  author:c.author||c.commenter||"",summary:c.summary||c.text||c.content||"",
+  url:c.url||c.commentUrl||"",postUrl:c.postUrl||c.sourceUrl||"",
+  postTitle:c.postTitle||c.title||"",derived:false}));
+ (s.sources||[]).filter(isCommentSource).forEach(x=>{
+  if(out.some(c=>c.url===x.url||c.postUrl===x.url))return;
+  out.push({platform:platformOf(x),author:"",summary:"",
+   url:"",postUrl:x.url,postTitle:x.title||"",derived:true});
+ });
+ return out;
+}
+// 社群推薦來源：sources[] 中排除 Google Maps 商家頁與留言參考，全部列出不只一條。
 function socialSources(s){
  const seen=new Set(),out=[];
  const add=(platform,title,url,summary)=>{
@@ -151,7 +180,7 @@ function socialSources(s){
   if(p==="Google Maps")return;
   seen.add(url);out.push({platform:p,title:title||"",url,summary:summary||""});
  };
- (s.sources||[]).forEach(x=>add(x.platform,x.title,x.url,x.summary));
+ (s.sources||[]).forEach(x=>{if(!isCommentSource(x))add(x.platform,x.title,x.url,x.summary);});
  (s.socialPosts||s.recommendationPosts||s.posts||[]).forEach(x=>{
   if(typeof x==="string")add("", "", x, "");
   else add(x.platform,x.title,x.url||x.sourceUrl,x.summary||x.excerpt||x.content);
@@ -160,8 +189,9 @@ function socialSources(s){
 }
 function socialSection(s){
  const src=socialSources(s);
+ const comments=commentRefs(s);
  const mention=s.mentionCount||0;
- if(!src.length&&!mention)return"";
+ if(!src.length&&!mention&&!comments.length)return"";
  const counts={};src.forEach(x=>counts[x.platform]=(counts[x.platform]||0)+1);
  const platText=Object.entries(counts).map(([p,c])=>p+" "+c+" 篇").join("、");
  const titles=[...new Set(src.map(x=>x.title).filter(Boolean))];
@@ -175,8 +205,19 @@ function socialSection(s){
   +(dishes.length?"；貼文推薦品項："+dishes.join("、"):"")
   +"。貼文內容摘要待補，以下為全部來源連結。");
  const links=src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a></li>').join("");
+ const commentHtml=comments.length
+  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，綜合分以貼文提及一半權重計）</div><ul>'
+   +comments.map(c=>{
+     const link=c.url
+      ?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看留言</a>'
+       +(c.postUrl?'（<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">所屬貼文</a>）':"")
+      :(c.postUrl?'<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">留言所在貼文'+(c.postTitle?"《"+esc(c.postTitle)+"》":"")+'</a>':"連結待補");
+     return '<li>'+esc(c.platform)+(c.author?"・留言者 "+esc(c.author):"・留言者待補")
+      +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link+'</li>';
+    }).join("")+'</ul>'
+  :"";
  return '<div class="social"><div class="field"><b>社群推薦</b></div><p>'+esc(summary)+'</p>'
-  +(links?'<ul>'+links+'</ul>':'<p>來源連結待補。</p>')+'</div>';
+  +(links?'<ul>'+links+'</ul>':'<p>貼文來源連結待補。</p>')+commentHtml+'</div>';
 }
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
