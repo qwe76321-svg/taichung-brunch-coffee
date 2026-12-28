@@ -76,7 +76,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip" id="chipCinnamon" style="display:none"><input type="checkbox" id="fCinnamon">有肉桂捲</label>
 </div>
 <div class="count" id="showing"></div>
-<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。</div>
+<div class="sort-note" id="sortNote">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。</div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -89,7 +89,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div id="nearbyList"></div>
 </div></section>
 <main id="list"></main>
-<footer>資料彙整自社群推薦與 Google Maps 搜尋，每週更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
+<footer>店家收錄彙整自社群推薦與 Google Maps 搜尋，卡片參考來源只列社群網站貼文與留言，每週更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
 <script>
 const DISTRICT_ORDER=["中區","東區","南區","西區","北區","西屯區","南屯區","北屯區","豐原區","東勢區","大甲區","清水區","沙鹿區","梧棲區","后里區","神岡區","潭子區","大雅區","新社區","石岡區","外埔區","大安區","烏日區","大肚區","龍井區","霧峰區","太平區","大里區","和平區"];
 let shops=[],cat="brunch",userPos=null;
@@ -109,25 +109,42 @@ function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u20
 const normSearch=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s\u200b-\u200d\ufeff·・.,，。、\-_/&'’"()（）【】\[\]]/g,"");
 function searchText(s){
  if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" "),
-  (s.sources||[]).map(x=>[x.platform,x.title].filter(Boolean).join(" ")).join(" "),
+  (s.sources||[]).filter(x=>isSocialSource(x)).map(x=>[x.platform,x.title].filter(Boolean).join(" ")).join(" "),
   s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||"",
   (s.commentReferences||[]).map(c=>[c.platform,c.author,c.summary].filter(Boolean).join(" ")).join(" ")].filter(Boolean).join(" "));
  return s._search;
 }
 const queryTokens=()=>$("q").value.trim().split(/\s+/).map(normSearch).filter(Boolean);
 const matchesQuery=(s,tokens)=>tokens.every(t=>searchText(s).includes(t));
+// 參考來源與社群分只計社群網站貼文與留言（使用者 2026-12-28 決定）：
+// 部落格／食記、媒體、官方網站、Google Maps 等非社群來源不顯示、不計分。
+const SOCIAL_PLATFORMS=new Set(["Instagram","Facebook","Threads","Dcard","PTT","YouTube","TikTok","X","Reddit","小紅書"]);
+function isSocialSource(x){
+ if(!x)return false;
+ const p=x.platform||platformOf(x);
+ if(SOCIAL_PLATFORMS.has(p))return true;
+ // 平台欄位缺漏或寫法不同時，以網址網域判斷
+ return SOCIAL_PLATFORMS.has(platformOf({url:x.url||x.sourceUrl||x.postUrl||""}));
+}
+function socialMentionCount(s){
+ if(s.socialMentionCount!=null)return s.socialMentionCount;
+ const plats=s.platforms||[];
+ if(plats.length)return plats.filter(p=>SOCIAL_PLATFORMS.has(p.platform)).reduce((a,p)=>a+(p.count||0),0);
+ return (s.sources||[]).filter(x=>isSocialSource(x)&&!isCommentSource(x)).length;
+}
 // 綜合推薦分（滿分100）：社群推薦40（貼文提及1次計1、留言推薦1次計0.5，
 // log計分、上限6）＋Google評分35（貝氏校正：以4.3分、50則評論為先驗，
 // 少數評論不會衝高；3.5分=0、5分=35）＋評論熱度25（評論數log計分、
 // 3000則封頂）。缺評分以先驗4.3計、熱度0分。
-// mentionCount 計貼文提及；結構化留言另計 commentMentionCount。
-// 舊資料中標題顯示「留言推薦」的來源已含在 mentionCount 內，改以0.5計，
+// socialMentionCount 只計社群網站貼文提及（部落格／Google Maps 不計）；
+// 結構化留言另計 commentMentionCount。舊資料中標題顯示「留言推薦」的
+// 社群來源已含在 socialMentionCount 內，改以0.5計，
 // 故每筆扣0.5，避免留言與貼文同權或重複計算。
 function effectiveMentions(s){
  const derived=commentRefs(s).filter(c=>c.derived).length;
  const structured=s.commentMentionCount!=null?s.commentMentionCount
   :(s.commentReferences||[]).length;
- return Math.max(0,Math.min(6,(s.mentionCount||0)-0.5*derived+0.5*structured));
+ return Math.max(0,Math.min(6,socialMentionCount(s)-0.5*derived+0.5*structured));
 }
 function composite(s){
  if(s._score)return s._score;
@@ -149,6 +166,9 @@ function platformOf(x){
  if(/dcard\.tw/.test(u))return"Dcard";
  if(/youtube\.com|youtu\.be/.test(u))return"YouTube";
  if(/tiktok\.com/.test(u))return"TikTok";
+ if(/ptt\.cc/.test(u))return"PTT";
+ if(/(^|\.)x\.com|twitter\.com/.test(u))return"X";
+ if(/reddit\.com/.test(u))return"Reddit";
  if(/google\.com\/maps/.test(u))return"Google Maps";
  return"公開部落格/論壇";
 }
@@ -159,25 +179,26 @@ function isCommentSource(x){
  return x&&(x.type==="comment"||x.type==="留言"||/留言(推薦|提及|推)/.test(x.title||""));
 }
 function commentRefs(s){
- const out=(s.commentReferences||s.comments||s.commentSources||[]).map(c=>({
+ const out=(s.commentReferences||s.comments||s.commentSources||[]).filter(c=>isSocialSource(c)).map(c=>({
   platform:c.platform||platformOf({url:c.url||c.postUrl||""}),
   author:c.author||c.commenter||"",summary:c.summary||c.text||c.content||"",
   url:c.url||c.commentUrl||"",postUrl:c.postUrl||c.sourceUrl||"",
   postTitle:c.postTitle||c.title||"",derived:false}));
- (s.sources||[]).filter(isCommentSource).forEach(x=>{
+ (s.sources||[]).filter(x=>isCommentSource(x)&&isSocialSource(x)).forEach(x=>{
   if(out.some(c=>c.url===x.url||c.postUrl===x.url))return;
   out.push({platform:platformOf(x),author:"",summary:"",
    url:"",postUrl:x.url,postTitle:x.title||"",derived:true});
  });
  return out;
 }
-// 社群推薦來源：sources[] 中排除 Google Maps 商家頁與留言參考，全部列出不只一條。
+// 社群推薦來源：只列社群網站貼文，排除部落格／食記、媒體、官方網站、
+// Google Maps 商家頁與留言參考（留言另列），社群貼文全部列出不只一條。
 function socialSources(s){
  const seen=new Set(),out=[];
  const add=(platform,title,url,summary)=>{
   if(!url||seen.has(url))return;
   const p=platform||platformOf({url});
-  if(p==="Google Maps")return;
+  if(!isSocialSource({platform:p,url}))return;
   seen.add(url);out.push({platform:p,title:title||"",url,summary:summary||""});
  };
  (s.sources||[]).forEach(x=>{if(!isCommentSource(x))add(x.platform,x.title,x.url,x.summary);});
@@ -190,7 +211,7 @@ function socialSources(s){
 function socialSection(s){
  const src=socialSources(s);
  const comments=commentRefs(s);
- const mention=s.mentionCount||0;
+ const mention=socialMentionCount(s);
  if(!src.length&&!mention&&!comments.length)return"";
  const counts={};src.forEach(x=>counts[x.platform]=(counts[x.platform]||0)+1);
  const platText=Object.entries(counts).map(([p,c])=>p+" "+c+" 篇").join("、");
@@ -233,7 +254,7 @@ function districtOptions(list){
  if(names.includes(cur))$("district").value=cur;
 }
 function card(s){
- const dishes=(s.dishes||[]).map(d=>d.sourceUrl?'<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">'+esc(d.name)+'</a>':esc(d.name)).join("、");
+ const dishes=(s.dishes||[]).map(d=>(d.sourceUrl&&isSocialSource({platform:d.platform,url:d.sourceUrl}))?'<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">'+esc(d.name)+'</a>':esc(d.name)).join("、");
  const rating=s.googleRating?("★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論"+(s.googleRatingCheckedDate?"，"+esc(s.googleRatingCheckedDate)+" 查":"")+"）"):"評分待確認";
  const incentive=hasIncentive(s)?'<div class="warn">⚠ 評論誘因註記：'+esc(s.incentiveCategory||"評論誘因")+(s.incentiveTrigger?"（"+esc(s.incentiveTrigger)+"）":"")+'，評分可能灌水，請自行判斷。</div>':"";
  const incentiveTag=hasIncentive(s)?'<span class="tag incentive">⚠ '+( /五星/.test((s.incentiveCategory||"")+(s.incentiveTrigger||""))?"五星誘因":"評論誘因")+'</span>':"";
@@ -242,7 +263,7 @@ function card(s){
  const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
  const sc=composite(s);
  return '<article class="card"><h2>'+esc(s.name)+incentiveTag+'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span></h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
- +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（提及 '+(s.mentionCount||0)+' 次）</small></span></div>'
+ +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（社群提及 '+socialMentionCount(s)+' 次）</small></span></div>'
  +'<div class="meta">'+(distOf(s)!=null?'<span class="dist-badge">距離 '+fmtDist(distOf(s))+'</span>・'+timesText(distOf(s))+'（估算）<br>':'')+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating
  +(s.branchCountNote?"<br>"+esc(s.branchCountNote):"")+'</div>'+incentive
  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
@@ -278,8 +299,8 @@ function render(){
  list.sort((a,b)=>sort==="distance"?((distOf(a)??1e12)-(distOf(b)??1e12))
   :sort==="rating"?(b.googleRating||0)-(a.googleRating||0)
   :sort==="reviews"?(b.googleReviewCount||0)-(a.googleReviewCount||0)
-  :sort==="mention"?(b.mentionCount||0)-(a.mentionCount||0)
-  :(composite(b).total-composite(a).total)||((b.mentionCount||0)-(a.mentionCount||0))
+  :sort==="mention"?socialMentionCount(b)-socialMentionCount(a)
+  :(composite(b).total-composite(a).total)||(socialMentionCount(b)-socialMentionCount(a))
    ||((b.googleRating||0)-(a.googleRating||0))||((b.googleReviewCount||0)-(a.googleReviewCount||0)));
  $("showing").textContent=(searching
   ?"搜尋「"+$("q").value.trim()+"」：顯示 "+list.length+" 家（早午餐 "+list.filter(s=>s.category==="brunch").length+"、咖啡店 "+list.filter(s=>s.category==="coffee").length+"）"
