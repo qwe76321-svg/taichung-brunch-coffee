@@ -191,10 +191,17 @@ function commentRefs(s){
   countedForScore:c.countedForScore,duplicateCommenter:!!c.duplicateCommenter,
   selfPromo:!!c.selfPromo,otherShopCount:c.otherShopCount||0,
   possibleSameNamePlatforms:c.possibleSameNamePlatforms||[]}));
+ // 與 Muse 版相同：sources 中的留言列全部列出（含同一帳號重複列，註記只計一次）；
+ // commentReferences 已有的同一則不重複加，超出對應數量的重複列補回顯示。
+ const matched=new Set();
  (s.sources||[]).filter(x=>isCommentSource(x)&&isSocialSource(x)).forEach(x=>{
-  if(out.some(c=>c.url===x.url||c.postUrl===x.url))return;
-  out.push({platform:platformOf(x),author:"",summary:"",
-   url:"",postUrl:x.url,postTitle:x.title||"",derived:true});
+  const idx=out.findIndex((c,i)=>!matched.has(i)
+   &&(c.url===x.url||c.postUrl===x.url)
+   &&(!x.author||!c.author||c.author===x.author));
+  if(idx>=0){matched.add(idx);return;}
+  out.push({platform:platformOf(x),author:x.author||"",summary:x.summary||"",
+   url:x.author?x.url:"",postUrl:x.author?"":x.url,postTitle:x.title||"",derived:true,
+   duplicateCommenter:!!x.author&&out.some(c=>c.author===x.author&&c.platform===platformOf(x))});
  });
  return out;
 }
@@ -215,8 +222,10 @@ function socialSources(s){
  });
  return out;
 }
-// 貼文與留言各預設顯示最多 2 則，其餘收納在「更多⋯」後展開/收起
-// （使用者 2026-12-28 決定）；展開後連結與註記照常顯示。
+// 參考來源與 Muse 版相同（使用者 2026-12-28 決定）：預設合計顯示 2 則——
+// 同時有貼文與留言時顯示 1 則貼文＋1 則留言，單一類別顯示 2 則；
+// 其餘收在「更多⋯（還有 N 則）」後展開全部、「收起」收回，
+// 標題顯示貼文／留言總則數，總數 2 則以內不出現按鈕。
 function toggleMore(btn){
  const box=btn.closest(".more-box");if(!box)return;
  const open=box.classList.toggle("open");
@@ -224,54 +233,52 @@ function toggleMore(btn){
  btn.textContent=open?"收起":"更多⋯（還有 "+btn.dataset.hidden+" 則）";
  btn.setAttribute("aria-expanded",open?"true":"false");
 }
-function collapsibleList(items){
- if(!items.length)return"";
- if(items.length<=2)return"<ul>"+items.join("")+"</ul>";
- return '<div class="more-box"><ul>'+items.slice(0,2).join("")
-  +items.slice(2).map(li=>li.replace("<li>",'<li class="more-item" hidden>')).join("")
-  +'</ul><button type="button" class="more-btn" data-hidden="'+(items.length-2)
-  +'" aria-expanded="false" onclick="toggleMore(this)">更多⋯（還有 '+(items.length-2)+' 則）</button></div>';
-}
 function socialSection(s){
  const src=socialSources(s);
  const comments=commentRefs(s);
  const mention=socialMentionCount(s);
  if(!src.length&&!mention&&!comments.length)return"";
- const counts={};src.forEach(x=>counts[x.platform]=(counts[x.platform]||0)+1);
- const platText=Object.entries(counts).map(([p,c])=>p+" "+c+" 篇").join("、");
- const titles=[...new Set(src.map(x=>x.title).filter(Boolean))];
- const dishes=(s.dishes||[]).map(d=>d.name).filter(Boolean);
- const savedSummary=s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||"";
  const scoredComments=s.commentMentionCount||0;
- const summary=savedSummary||("社群貼文提及 "+mention+" 次"
-  +(comments.length?"、留言推薦 "+comments.length+" 則（留言者去重後計分 "+scoredComments+" 則）":"")
-  +"，已記錄 "+src.length+" 篇貼文來源連結"+(platText?"（"+platText+"）":"")
-  +(titles.length?"；來源貼文包括《"+titles.slice(0,3).join("》《")+"》":"")
-  +(dishes.length?"；推薦品項："+dishes.join("、"):"")
-  +"。以下貼文與留言各先顯示 2 則，其餘點「更多⋯」展開。");
- const links=collapsibleList(src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>'
-  +(x.summary?'：'+esc(x.summary):"")+'</li>'));
- const commentHtml=comments.length
-  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，留言者去重後計分 '+scoredComments+' 則，綜合分以貼文提及一半權重計）</div>'
-   +collapsibleList(comments.map(c=>{
-     const link=c.url
-      ?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看留言</a>'
-       +(c.postUrl?'（<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">所屬貼文</a>）':"")
-      :(c.postUrl?'<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">留言所在貼文'+(c.postTitle?"《"+esc(c.postTitle)+"》":"")+'</a>':"連結待補");
-     const notes=[];
-     if(c.selfPromo)notes.push("店家自薦，不計分");
-     if(c.duplicateCommenter)notes.push("同帳號重複留言，計分只計一次");
-     if(c.otherShopCount)notes.push("此留言者也推薦了其他 "+c.otherShopCount+" 家");
-     if(c.possibleSameNamePlatforms&&c.possibleSameNamePlatforms.length)
-      notes.push("同名帳號也出現在 "+c.possibleSameNamePlatforms.join("、")+"，可能為同一人（未合併計分）");
-     if(!c.author)notes.push("留言者待補，無法去重");
-     return '<li>'+esc(c.platform)+(c.author?"・留言者 "+esc(c.author):"・留言者待補")
-      +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link
-      +(notes.length?' <small>（'+esc(notes.join("；"))+'）</small>':"")+'</li>';
-    }))
-  :"";
- return '<div class="social"><div class="field"><b>社群推薦</b></div><p>'+esc(summary)+'</p>'
-  +(links||'<p>貼文來源連結待補。</p>')+commentHtml+'</div>';
+ const postItems=src.map(x=>'<li>貼文・'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>'
+  +(x.summary?'：'+esc(x.summary):"")+'</li>');
+ const commentItems=comments.map(c=>{
+  const link=c.url
+   ?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看留言</a>'
+    +(c.postUrl?'（<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">所屬貼文</a>）':"")
+   :(c.postUrl?'<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">留言所在貼文'+(c.postTitle?"《"+esc(c.postTitle)+"》":"")+'</a>':"連結待補");
+  const notes=[];
+  if(c.selfPromo)notes.push("店家自薦，不計分");
+  if(c.duplicateCommenter)notes.push("同一帳號共推薦多次，計分只計 1 次");
+  if(c.otherShopCount)notes.push("此留言者也推薦了其他 "+c.otherShopCount+" 家");
+  if(c.possibleSameNamePlatforms&&c.possibleSameNamePlatforms.length)
+   notes.push("同名帳號也出現在 "+c.possibleSameNamePlatforms.join("、")+"，可能為同一人（未合併計分）");
+  if(!c.author)notes.push("留言者待補，無法判斷是否同一人");
+  return '<li>留言・'+esc(c.platform)+(c.author?"・留言者 "+esc(c.author):"・留言者待補")
+   +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link
+   +(notes.length?' <small>（'+esc(notes.join("；"))+'）</small>':"")+'</li>';
+ });
+ const total=postItems.length+commentItems.length;
+ const titleParts=[];
+ if(postItems.length)titleParts.push("貼文 "+postItems.length+" 則");
+ if(commentItems.length)titleParts.push("留言 "+commentItems.length+" 則");
+ const title='<div class="field"><b>社群網站推薦參考來源</b>'
+  +(titleParts.length?"（"+titleParts.join("、")+"）":"")+'</div>'
+  +(commentItems.length?'<p><small>留言以貼文提及一半權重計入綜合分，留言者去重後計分 '+scoredComments+' 則。</small></p>':"");
+ if(!total)return '<div class="social">'+title+'<p>貼文／留言來源連結待補。</p></div>';
+ // 預覽挑選：兩類都有取各 1 則，單一類別取 2 則；其餘依貼文、留言順序收納
+ let preview,rest;
+ if(postItems.length&&commentItems.length){
+  preview=[postItems[0],commentItems[0]];
+  rest=[...postItems.slice(1),...commentItems.slice(1)];
+ }else{
+  const all=[...postItems,...commentItems];
+  preview=all.slice(0,2);rest=all.slice(2);
+ }
+ if(!rest.length)return '<div class="social">'+title+"<ul>"+preview.join("")+"</ul></div>";
+ return '<div class="social">'+title+'<div class="more-box"><ul>'+preview.join("")
+  +rest.map(li=>li.replace("<li>",'<li class="more-item" hidden>')).join("")
+  +'</ul><button type="button" class="more-btn" data-hidden="'+rest.length
+  +'" aria-expanded="false" onclick="toggleMore(this)">更多⋯（還有 '+rest.length+' 則）</button></div></div>';
 }
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
