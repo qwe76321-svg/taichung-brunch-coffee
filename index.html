@@ -52,6 +52,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 .social{border-top:1px dashed var(--border);margin-top:8px;padding-top:8px}
 .social p{margin:4px 0;font-size:14px;line-height:1.65}
 .social ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.7;word-break:break-all}
+.more-btn{display:inline-block;margin:4px 0 2px;padding:3px 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--accent);font-size:13px;cursor:pointer;max-width:100%}
 .sort-note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
 @media(max-width:480px){main{grid-template-columns:1fr}}
 </style>
@@ -214,6 +215,23 @@ function socialSources(s){
  });
  return out;
 }
+// 貼文與留言各預設顯示最多 2 則，其餘收納在「更多⋯」後展開/收起
+// （使用者 2026-12-28 決定）；展開後連結與註記照常顯示。
+function toggleMore(btn){
+ const box=btn.closest(".more-box");if(!box)return;
+ const open=box.classList.toggle("open");
+ box.querySelectorAll(".more-item").forEach(li=>li.hidden=!open);
+ btn.textContent=open?"收起":"更多⋯（還有 "+btn.dataset.hidden+" 則）";
+ btn.setAttribute("aria-expanded",open?"true":"false");
+}
+function collapsibleList(items){
+ if(!items.length)return"";
+ if(items.length<=2)return"<ul>"+items.join("")+"</ul>";
+ return '<div class="more-box"><ul>'+items.slice(0,2).join("")
+  +items.slice(2).map(li=>li.replace("<li>",'<li class="more-item" hidden>')).join("")
+  +'</ul><button type="button" class="more-btn" data-hidden="'+(items.length-2)
+  +'" aria-expanded="false" onclick="toggleMore(this)">更多⋯（還有 '+(items.length-2)+' 則）</button></div>';
+}
 function socialSection(s){
  const src=socialSources(s);
  const comments=commentRefs(s);
@@ -230,12 +248,12 @@ function socialSection(s){
   +"，已記錄 "+src.length+" 篇貼文來源連結"+(platText?"（"+platText+"）":"")
   +(titles.length?"；來源貼文包括《"+titles.slice(0,3).join("》《")+"》":"")
   +(dishes.length?"；推薦品項："+dishes.join("、"):"")
-  +"。以下為全部社群來源連結。");
- const links=src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>'
-  +(x.summary?'：'+esc(x.summary):"")+'</li>').join("");
+  +"。以下貼文與留言各先顯示 2 則，其餘點「更多⋯」展開。");
+ const links=collapsibleList(src.map(x=>'<li>'+esc(x.platform)+'：<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>'
+  +(x.summary?'：'+esc(x.summary):"")+'</li>'));
  const commentHtml=comments.length
-  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，留言者去重後計分 '+scoredComments+' 則，綜合分以貼文提及一半權重計）</div><ul>'
-   +comments.map(c=>{
+  ?'<div class="field" style="margin-top:6px"><b>留言參考</b>（'+comments.length+' 則，留言者去重後計分 '+scoredComments+' 則，綜合分以貼文提及一半權重計）</div>'
+   +collapsibleList(comments.map(c=>{
      const link=c.url
       ?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看留言</a>'
        +(c.postUrl?'（<a href="'+esc(c.postUrl)+'" target="_blank" rel="noopener">所屬貼文</a>）':"")
@@ -250,10 +268,10 @@ function socialSection(s){
      return '<li>'+esc(c.platform)+(c.author?"・留言者 "+esc(c.author):"・留言者待補")
       +'：'+esc(c.summary||"留言內容摘要待補（來源標題顯示留言推薦此店）")+' '+link
       +(notes.length?' <small>（'+esc(notes.join("；"))+'）</small>':"")+'</li>';
-    }).join("")+'</ul>'
+    }))
   :"";
  return '<div class="social"><div class="field"><b>社群推薦</b></div><p>'+esc(summary)+'</p>'
-  +(links?'<ul>'+links+'</ul>':'<p>貼文來源連結待補。</p>')+commentHtml+'</div>';
+  +(links||'<p>貼文來源連結待補。</p>')+commentHtml+'</div>';
 }
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
