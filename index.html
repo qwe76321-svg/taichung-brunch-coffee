@@ -55,6 +55,34 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 .more-btn{display:inline-block;margin:4px 0 2px;padding:3px 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--accent);font-size:13px;cursor:pointer;max-width:100%}
 .sort-note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}.sort-note details{display:inline}.sort-note summary{display:inline;cursor:pointer;color:var(--accent);white-space:nowrap}.sort-note .full{margin-top:6px;max-width:100%;word-break:break-word}
 @media(max-width:480px){main{grid-template-columns:1fr}}
+/* 吃什麼好呢抽籤 */
+#draw{display:none;max-width:760px;margin:auto;padding:6px 16px 40px}
+#draw .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+#draw h2{font-size:19px;margin:0 0 6px}
+#draw .sub{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:10px}
+.draw-stage{position:relative;height:340px;margin:8px auto 4px;max-width:420px;overflow:hidden}
+.tube-wrap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:210px;height:300px}
+.tube-wrap.shaking{animation:tubeShake 2s ease-in-out}
+@keyframes tubeShake{0%,100%{transform:translateX(-50%) rotate(0)}8%{transform:translateX(-54%) rotate(-7deg)}16%{transform:translateX(-46%) rotate(7deg)}24%{transform:translateX(-55%) rotate(-8deg)}32%{transform:translateX(-45%) rotate(8deg)}40%{transform:translateX(-54%) rotate(-6deg)}48%{transform:translateX(-46%) rotate(6deg)}56%{transform:translateX(-53%) rotate(-5deg)}64%{transform:translateX(-47%) rotate(5deg)}72%{transform:translateX(-52%) rotate(-3deg)}80%{transform:translateX(-48%) rotate(3deg)}90%{transform:translateX(-51%) rotate(-1deg)}}
+.sticks{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:170px;height:190px}
+.stick{position:absolute;bottom:0;width:24px;height:178px;background:linear-gradient(#f7e3b0,#eccd8a);border:1px solid #c9a24d;border-radius:6px 6px 3px 3px;transform-origin:50% 100%;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.stick span{writing-mode:vertical-rl;font-size:12px;line-height:24px;letter-spacing:1px;color:#6b4a12;display:block;height:100%;overflow:hidden;text-align:center;padding-top:6px;white-space:nowrap}
+.stick.putting{animation:stickIn .55s ease-out both}
+@keyframes stickIn{from{transform:translateY(-190px) rotate(var(--tilt))}60%{transform:translateY(8px) rotate(var(--tilt))}to{transform:translateY(0) rotate(var(--tilt))}}
+.stick.bouncing{animation:stickBounce .32s ease-in-out infinite alternate}
+@keyframes stickBounce{from{transform:translateY(0) rotate(var(--tilt))}to{transform:translateY(-16px) rotate(calc(var(--tilt) * -1))}}
+.stick.winner{transition:transform .7s cubic-bezier(.2,1.4,.4,1);transform:translateY(-86px) rotate(0deg)!important;z-index:6;background:linear-gradient(#fff2c9,#ffd968);border-color:var(--accent)}
+.tube{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:190px;height:150px;background:linear-gradient(90deg,#8a4b1f,#b5651d 30%,#d98a3d 50%,#b5651d 72%,#7c421a);border-radius:10px 10px 22px 22px;z-index:5;box-shadow:inset 0 -14px 20px rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.18)}
+.tube:before{content:"";position:absolute;top:-13px;left:2px;right:2px;height:26px;border-radius:50%;background:#5d3312;box-shadow:inset 0 4px 8px rgba(0,0,0,.55)}
+.tube .label{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:#fdf6e3;color:#8a4b1f;border:1px solid #d9b96a;border-radius:8px;padding:6px 14px;font-size:18px;font-weight:700;letter-spacing:4px;white-space:nowrap}
+.draw-btn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-top:10px}
+.draw-btn:disabled{opacity:.55}
+.draw-status{text-align:center;color:var(--muted);font-size:14px;min-height:22px;margin-top:8px}
+#drawResult{margin-top:14px}
+#drawResult .card{border:2px solid var(--accent)}
+#drawResult .picked{text-align:center;font-size:15px;color:var(--accent);font-weight:700;margin-bottom:8px}
+@media(max-width:480px){.draw-stage{height:320px}.tabs button{font-size:15px;padding:10px 4px}}
+
 </style>
 </head>
 <body>
@@ -64,13 +92,13 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 </header>
 <div class="controls">
 <button class="locate" id="locateBtn">📍 一鍵定位，找附近店家</button>
-<div class="tabs"><button id="tabBrunch" class="active">早午餐</button><button id="tabCoffee">咖啡店</button></div>
-<div class="row">
+<div class="tabs"><button id="tabBrunch" class="active">早午餐</button><button id="tabCoffee">咖啡店</button><button id="tabDraw">吃什麼好呢</button></div>
+<div class="row" id="listRow">
 <select id="district"></select>
 <select id="sort"><option value="composite" selected>排序：綜合推薦</option><option value="mention">排序：社群推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option><option value="distance" id="sortDist" disabled>排序：距離（先定位）</option></select>
 <input type="search" id="q" placeholder="搜尋店名（早午餐＋咖啡店）" enterkeyhint="search" autocomplete="off"><button id="clearQ" type="button">清除</button>
 </div>
-<div class="chips">
+<div class="chips" id="listChips">
 <label class="chip"><input type="checkbox" id="fOpen">今天有營業</label>
 <label class="chip"><input type="checkbox" id="fRating">評分 4.5 分以上</label>
 <label class="chip"><input type="checkbox" id="fMaps">只看 Maps 收錄</label>
@@ -89,6 +117,26 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip"><input type="checkbox" id="nearOpen">只看今天有營業</label>
 </div>
 <div id="nearbyList"></div>
+</div></section>
+
+<section id="draw"><div class="box">
+<h2>吃什麼好呢</h2>
+<div class="sub">勾選想抽的類別，把寫著店名的籤放入籤筒，搖一搖，隨機選一家。</div>
+<div class="chips" style="margin-top:0">
+<label class="chip"><input type="checkbox" id="dBrunch" checked>早午餐</label>
+<label class="chip"><input type="checkbox" id="dCoffee" checked>咖啡店</label>
+<label class="chip"><input type="checkbox" id="dExclude">剔除五星誘因</label>
+</div>
+<div class="count" id="drawCount"></div>
+<div class="draw-stage">
+<div class="tube-wrap" id="tubeWrap">
+<div class="sticks" id="sticks"></div>
+<div class="tube"><div class="label">籤筒</div></div>
+</div>
+</div>
+<button class="draw-btn" id="drawBtn" type="button">放入籤筒，開始抽籤</button>
+<div class="draw-status" id="drawStatus"></div>
+<div id="drawResult"></div>
 </div></section>
 <main id="list"></main>
 <footer>店家收錄彙整自社群推薦與 Google Maps 搜尋，卡片參考來源只列社群網站貼文與留言，每週更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
@@ -319,7 +367,7 @@ function card(s){
  +'<div class="nav"><a href="'+esc(gmaps)+'" target="_blank" rel="noopener">Google 導航</a><a class="ios" href="https://maps.apple.com/?daddr='+daddr+'&dirflg=d">iOS 地圖導航</a></div></article>';
 }
 function render(){
- $("tabBrunch").classList.toggle("active",cat==="brunch");$("tabCoffee").classList.toggle("active",cat==="coffee");
+ $("tabBrunch").classList.toggle("active",cat==="brunch");$("tabCoffee").classList.toggle("active",cat==="coffee");$("tabDraw").classList.toggle("active",cat==="draw");
  const catBase=shops.filter(s=>s.category===cat);
  $("totalCount").textContent=catBase.length;$("openCount").textContent=catBase.filter(isOpen).length;
  // 有輸入搜尋關鍵字時跨早午餐＋咖啡店一起搜，不受目前分類分頁限制；地區與勾選篩選仍同時生效。
@@ -354,8 +402,8 @@ function render(){
 ;
  $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。可以清除搜尋，或放寬地區／勾選篩選再試。</p>';
 }
-$("tabBrunch").onclick=()=>{cat="brunch";$("district").value="";render();};
-$("tabCoffee").onclick=()=>{cat="coffee";$("district").value="";render();};
+$("tabBrunch").onclick=()=>{$("district").value="";showTab("brunch");};
+$("tabCoffee").onclick=()=>{$("district").value="";showTab("coffee");};
 // iOS Safari 點勾選框不一定觸發 input 事件，必須同時監聽 change，否則勾了沒反應。
 ["district","sort","fOpen","fRating","fMaps","fCinnamon","fTiramisu"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
 // 中文輸入法組字中先不篩選（注音/拼音中間字元會讓結果暫時消失），選字完成後再搜尋。
@@ -402,6 +450,117 @@ $("locateBtn").onclick=()=>{
   alert(err.code===1?"定位權限被拒絕。請在瀏覽器設定中允許這個網站使用位置，再試一次。":"定位失敗，請確認裝置定位已開啟後再試一次。");
  },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 };
+
+// 吃什麼好呢抽籤（使用者 2026-12-28 新增）：勾選早午餐／咖啡店，可剔除
+// 五星誘因（僅抽籤頁專用；主清單仍只註記不隱藏）。把寫著店名的籤放入
+// 籤筒，搖動約 2 秒後隨機選出一家並顯示介紹。籤面顯示部分店名
+// （候選家數以文字標明，抽選自全部候選隨機）。
+let drawing=false;
+function drawCandidates(){
+ const cats=[];
+ if($("dBrunch").checked)cats.push("brunch");
+ if($("dCoffee").checked)cats.push("coffee");
+ return shops.filter(s=>cats.includes(s.category)&&!($("dExclude").checked&&hasIncentive(s)));
+}
+function drawCountText(){
+ const list=drawCandidates();
+ const b=list.filter(s=>s.category==="brunch").length,c=list.length-b;
+ $("drawCount").textContent=list.length
+  ?"參與抽籤 "+list.length+" 家（早午餐 "+b+"、咖啡店 "+c+"）"+($("dExclude").checked?"，已剔除五星／打卡誘因店":"")
+  :"請至少勾選早午餐或咖啡店其中一類。";
+ $("drawBtn").disabled=drawing||!list.length;
+ return list;
+}
+function sampleSticks(list,winner){
+ const pool=list.filter(s=>s!==winner),picked=[];
+ while(pool.length&&picked.length<13)
+  picked.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+ const all=[...picked,winner];
+ for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+ return all;
+}
+function renderSticks(stickShops,winner,phase){
+ const n=stickShops.length;
+ $("sticks").innerHTML=stickShops.map((s,i)=>{
+  const left=n>1?(i/(n-1))*82+4:42;
+  const tilt=((i%5)-2)*3.5;
+  const cls="stick"+(phase==="putting"?" putting":"")+(s===winner&&phase==="winner"?" winner":"");
+  const delay=phase==="putting"?' style="left:'+left+'%;--tilt:'+tilt+'deg;transform:rotate('+tilt+'deg);animation-delay:'+(i*55)+'ms"'
+   :' style="left:'+left+'%;--tilt:'+tilt+'deg;transform:rotate('+tilt+'deg)"';
+  return '<div class="'+cls+'"'+delay+'><span>'+esc(s.name.slice(0,9))+'</span></div>';
+ }).join("");
+}
+function drawCard(s){
+ const dishes=(s.dishes||[]).map(d=>esc(d.name)).join("、");
+ const rating=s.googleRating?("★ "+s.googleRating+"（"+(s.googleReviewCount??0)+" 則評論）"):"評分待確認";
+ const incentive=hasIncentive(s)?'<div class="warn">⚠ 評論誘因註記：'+esc(s.incentiveCategory||"評論誘因")+(s.incentiveTrigger?"（"+esc(s.incentiveTrigger)+"）":"")+'，評分可能灌水，請自行判斷。</div>':"";
+ return '<div class="picked">就決定吃這家！</div><article class="card"><h2>'+esc(s.name)
+  +'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span>'
+  +(isOpen(s)?'<span class="tag open">今天有營業</span>':"")+'</h2>'
+  +(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
+  +'<div class="meta">'+esc(s.district)+"・"+esc(s.address||"地址待確認")+"<br>Google "+rating+'</div>'
+  +incentive
+  +'<div class="field"><b>推薦</b> '+(dishes||"待確認")+'</div>'
+  +'<div class="field"><b>平均消費</b> '+esc(s.avgSpendText||"待確認")+'</div>'
+  +'<div class="field"><b>營業時間</b> '+esc(s.hoursText||"待確認")+(s.closedDaysText?"；"+esc(s.closedDaysText):"")+'</div>'
+  +navLinks(s)+'</article>';
+}
+function idleSticks(){
+ const list=drawCandidates();
+ if(!list.length){$("sticks").innerHTML="";return;}
+ renderSticks(sampleSticks(list,list[Math.floor(Math.random()*list.length)]),null,"idle");
+}
+function setDrawControlsDisabled(v){
+ ["dBrunch","dCoffee","dExclude"].forEach(id=>$(id).disabled=v);
+ $("drawBtn").disabled=v||!drawCandidates().length;
+}
+$("drawBtn").onclick=()=>{
+ const list=drawCandidates();
+ if(drawing||!list.length)return;
+ drawing=true;setDrawControlsDisabled(true);
+ $("drawResult").innerHTML="";
+ const winner=list[Math.floor(Math.random()*list.length)];
+ const stickShops=sampleSticks(list,winner);
+ $("drawStatus").textContent="把 "+list.length+" 家店的籤放入籤筒…（籤面顯示其中 "+stickShops.length+" 支店名籤）";
+ renderSticks(stickShops,winner,"putting");
+ setTimeout(()=>{
+  $("drawStatus").textContent="搖籤筒中…";
+  document.querySelectorAll("#sticks .stick").forEach(el=>{el.classList.remove("putting");el.classList.add("bouncing");});
+  $("tubeWrap").classList.add("shaking");
+  setTimeout(()=>{
+   $("tubeWrap").classList.remove("shaking");
+   document.querySelectorAll("#sticks .stick").forEach(el=>el.classList.remove("bouncing"));
+   renderSticks(stickShops,winner,"winner");
+   $("drawStatus").textContent="抽中了！";
+   $("drawResult").innerHTML=drawCard(winner);
+   $("drawBtn").textContent="再抽一次";
+   drawing=false;setDrawControlsDisabled(false);
+   $("drawResult").scrollIntoView({behavior:"smooth",block:"nearest"});
+  },2000);
+ },stickShops.length*55+650);
+};
+["dBrunch","dCoffee","dExclude"].forEach(id=>{
+ const onChange=()=>{if(drawing)return;drawCountText();idleSticks();$("drawResult").innerHTML="";$("drawStatus").textContent="";};
+ $(id).addEventListener("input",onChange);$(id).addEventListener("change",onChange);
+});
+function showTab(next){
+ cat=next;
+ $("tabBrunch").classList.toggle("active",cat==="brunch");
+ $("tabCoffee").classList.toggle("active",cat==="coffee");
+ $("tabDraw").classList.toggle("active",cat==="draw");
+ const isDraw=cat==="draw";
+ ["locateBtn","listRow","listChips","showing","sortNote"].forEach(id=>$(id).style.display=isDraw?"none":"");
+ $("list").style.display=isDraw?"none":"";
+ if(isDraw)$("nearby").style.display="none";
+ $("draw").style.display=isDraw?"block":"none";
+ if(isDraw){
+  $("totalCount").textContent=shops.length;
+  $("openCount").textContent=shops.filter(isOpen).length;
+  drawCountText();if(!drawing)idleSticks();
+ }else render();
+}
+$("tabDraw").onclick=()=>showTab("draw");
+
 load().catch(e=>{$("list").innerHTML="<p>資料載入失敗，請重新整理。</p>";});
 </script>
 </body>
