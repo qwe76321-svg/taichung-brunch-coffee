@@ -125,7 +125,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 
 <section id="draw"><div class="box">
 <h2>吃什麼好呢</h2>
-<div class="sub">勾選想抽的類別，像廟裡求籤一樣把寫著店名的籤一支支放入籤筒，搖一搖，隨機選一家。</div>
+<div class="sub">僅從今日有營業店家抽出（營業日待確認的店不入籤筒）。勾選想抽的類別，像廟裡求籤一樣把寫著店名的籤一支支放入籤筒，搖一搖，隨機選一家。</div>
 <div class="chips" style="margin-top:0">
 <label class="chip"><input type="checkbox" id="dBrunch" checked>早午餐</label>
 <label class="chip"><input type="checkbox" id="dCoffee" checked>咖啡店</label>
@@ -459,19 +459,24 @@ $("locateBtn").onclick=()=>{
 // 五星誘因（僅抽籤頁專用；主清單仍只註記不隱藏）。把寫著店名的籤放入
 // 籤筒，搖動約 2 秒後隨機選出一家並顯示介紹。籤面顯示部分店名
 // （候選家數以文字標明，抽選自全部候選隨機）。
+// 2026-12-29 使用者追加：僅從今日有營業店家抽出，判斷與清單「今天有
+// 營業」相同（依裝置當日星期，營業日待確認者不算有營業、不入籤筒），
+// 再疊加勾選類別與剔除五星誘因。
 let drawing=false;
 function drawCandidates(){
  const cats=[];
  if($("dBrunch").checked)cats.push("brunch");
  if($("dCoffee").checked)cats.push("coffee");
- return shops.filter(s=>cats.includes(s.category)&&!($("dExclude").checked&&hasIncentive(s)));
+ return shops.filter(s=>cats.includes(s.category)&&isOpen(s)&&!($("dExclude").checked&&hasIncentive(s)));
 }
 function drawCountText(){
  const list=drawCandidates();
  const b=list.filter(s=>s.category==="brunch").length,c=list.length-b;
+ const noCat=!$("dBrunch").checked&&!$("dCoffee").checked;
  $("drawCount").textContent=list.length
-  ?"參與抽籤 "+list.length+" 家（早午餐 "+b+"、咖啡店 "+c+"）"+($("dExclude").checked?"，已剔除五星／打卡誘因店":"")
-  :"請至少勾選早午餐或咖啡店其中一類。";
+  ?"今日有營業、參與抽籤 "+list.length+" 家（早午餐 "+b+"、咖啡店 "+c+"）"+($("dExclude").checked?"，已剔除五星／打卡誘因店":"")
+  :noCat?"請至少勾選早午餐或咖啡店其中一類。"
+  :"今日有營業的候選店家為 0 家，暫時無法抽籤（營業日待確認的店不入籤筒）。";
  $("drawBtn").disabled=drawing||!list.length;
  return list;
 }
@@ -532,7 +537,7 @@ $("drawBtn").onclick=()=>{
  $("drawResult").innerHTML="";
  const winner=list[Math.floor(Math.random()*list.length)];
  const stickShops=sampleSticks(list,winner);
- $("drawStatus").textContent="將籤一支支放入籤筒…（共 "+list.length+" 家，籤面顯示其中 "+stickShops.length+" 支店名籤）";
+ $("drawStatus").textContent="將籤一支支放入籤筒…（今日有營業共 "+list.length+" 家，籤面顯示其中 "+stickShops.length+" 支店名籤）";
  renderSticks(stickShops,winner,"putting");
  setTimeout(()=>{
   $("drawStatus").textContent="搖籤中，籤枝亂跳…";
