@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台中早午餐與咖啡店推薦統計</title>
+<title>早午餐與咖啡店推薦統計（台中／大臺北）</title>
 <style>
 :root{--bg:#faf7f2;--card:#fff;--text:#2b2118;--muted:#7a6a5c;--accent:#b5651d;--border:#e8ddd2;--warn:#fff3e0;--warn-border:#e8a33d}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
 header{padding:14px 16px 4px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0 0 8px}
 .stats{display:flex;gap:16px;color:var(--muted);font-size:14px;flex-wrap:wrap}.stats b{color:var(--text);font-size:18px}
 .controls{max-width:1100px;margin:auto;padding:10px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border)}
-.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);border-radius:10px;font-size:16px;cursor:pointer}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.region-tabs button{font-weight:700}.region-tabs button small{font-weight:400;opacity:.85}.tabs button{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);border-radius:10px;font-size:16px;cursor:pointer}
 .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 select,input[type=search]{padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
@@ -91,16 +91,17 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 </head>
 <body>
 <header>
-<h1>台中早午餐與咖啡店推薦統計</h1>
-<div class="stats"><span>收錄店家 <b id="totalCount">–</b> 家</span><span>今天有營業 <b id="openCount">–</b> 家</span><span id="updatedAt"></span></div>
+<h1>早午餐與咖啡店推薦統計</h1>
+<div class="stats"><span>目前地區 <b id="regionLabel">台中</b></span><span>收錄店家 <b id="totalCount">–</b> 家</span><span>今天有營業 <b id="openCount">–</b> 家</span><span id="updatedAt"></span></div>
 </header>
 <div class="controls">
 <button class="locate" id="locateBtn">📍 一鍵定位，找附近店家</button>
+<div class="tabs region-tabs"><button id="regionTaichung" class="active">台中 <small id="regionTaichungCount"></small></button><button id="regionGreaterTaipei">大臺北 <small id="regionGreaterTaipeiCount"></small></button></div>
 <div class="tabs"><button id="tabBrunch" class="active">早午餐</button><button id="tabCoffee">咖啡店</button><button id="tabDraw">吃什麼好呢</button></div>
 <div class="row" id="listRow">
 <select id="district"></select>
 <select id="sort"><option value="composite" selected>排序：綜合推薦</option><option value="mention">排序：社群推薦次數</option><option value="rating">排序：Google 評分</option><option value="reviews">排序：評論數</option><option value="distance" id="sortDist" disabled>排序：距離（先定位）</option></select>
-<input type="search" id="q" placeholder="搜尋店名（早午餐＋咖啡店）" enterkeyhint="search" autocomplete="off"><button id="clearQ" type="button">清除</button>
+<input type="search" id="q" placeholder="搜尋店名（目前地區早午餐＋咖啡店）" enterkeyhint="search" autocomplete="off"><button id="clearQ" type="button">清除</button>
 </div>
 <div class="chips" id="listChips">
 <label class="chip"><input type="checkbox" id="fOpen">今天有營業</label>
@@ -110,7 +111,7 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <label class="chip"><input type="checkbox" id="fTiramisu">有提拉米蘇<span id="tiramisuCount"></span></label>
 </div>
 <div class="count" id="showing"></div>
-<div class="sort-note" id="sortNote">綜合推薦＝社群貼文／留言＋Google 評分＋評論熱度；五星／打卡誘因店只註記、不隱藏。每週更新。<details><summary>說明</summary><div class="full">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。未選地區時全區依綜合分排序；選了地區後在該地區內同樣依綜合分排序。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div></details></div>
+<div class="sort-note" id="sortNote">綜合推薦＝社群貼文／留言＋Google 評分＋評論熱度；五星／打卡誘因店只註記、不隱藏。台中每週六更新、大臺北初期每日普查累積中。<details><summary>說明</summary><div class="full">綜合推薦分（滿分 100）＝社群推薦 40 分（貼文提及 1 次計 1、留言推薦 1 次計 0.5，log 計分、上限 6）＋Google 評分 35 分（依評論數向 4.3 分校正，避免少數評論衝高）＋評論熱度 25 分（評論數 log 計分，避免大店壟斷）。清單、搜尋、附近推薦與抽籤都只作用於目前選擇的地區（台中／大臺北分開統計與排名，不混排）；未選行政區時全區依綜合分排序，選了行政區後在該行政區內同樣依綜合分排序。大臺北行政區標籤帶城市前綴（臺北市／新北市），與台中同名行政區（如大安區）分開計算。無社群推薦或評分待確認的店，缺少的部分以 0 分或校正基準計，不假裝有資料。有些人不發貼文、只在他人貼文留言下方推薦，這類留言推薦也列入社群分（半計）並在卡片「留言參考」列出。社群分與卡片參考來源只計社群網站（Instagram、Facebook、Threads、Dcard、PTT、YouTube、TikTok 等）的貼文與留言；部落格／食記、媒體、官方網站與 Google Maps 不列入參考來源、也不計社群分（Google 評分、評論數與導航連結照常保留）。有五星／打卡／評論誘因的店家不隱藏，只在店名後與卡片上註記，評分請自行判斷。留言者帳號重複性也列入考量：同一平台同一帳號對同一家店多次留言推薦，計分只計一次（重複留言仍列出並註記）；跨平台同名帳號只標示可能為同一人、不合併計分；留言者待補的留言無法去重、照常計分；明確標示店家自薦的留言列出但不計分；同一帳號也推薦其他店家時會註記家數，但不扣分（可能只是熱心推薦者）。</div></details></div>
 </div>
 <section id="nearby"><div class="box">
 <h2>附近推薦</h2><div class="sub" id="nearbySub"></div>
@@ -143,10 +144,32 @@ a{color:var(--accent)}footer{max-width:1100px;margin:auto;padding:0 16px 30px;co
 <div id="drawResult"></div>
 </div></section>
 <main id="list"></main>
-<footer>店家收錄彙整自社群推薦與 Google Maps 搜尋，卡片參考來源只列社群網站貼文與留言，每週更新。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
+<footer>店家收錄彙整自社群推薦與 Google Maps 搜尋，卡片參考來源只列社群網站貼文與留言；台中每週六更新，大臺北（臺北市＋新北市）初期每日普查累積中，普查完成前家數不代表全部。營業時間、價格與評分可能變動，出發前請以店家公告為準；標示「待確認」為尚未查證。連鎖（5 家以上分店）與百貨門市不收錄。</footer>
 <script>
-const DISTRICT_ORDER=["中區","東區","南區","西區","北區","西屯區","南屯區","北屯區","豐原區","東勢區","大甲區","清水區","沙鹿區","梧棲區","后里區","神岡區","潭子區","大雅區","新社區","石岡區","外埔區","大安區","烏日區","大肚區","龍井區","霧峰區","太平區","大里區","和平區"];
-let shops=[],cat="brunch",userPos=null;
+// 地區支援（使用者 2027-01-02 新增大臺北＝臺北市12區＋新北市29區）：
+// 清單、搜尋、行政區、附近推薦、抽籤與家數都只作用於目前地區，
+// 台中與大臺北分開統計與排名。大臺北行政區標籤帶城市前綴，避免與
+// 台中同名行政區（大安區）混淆。data.json 店家帶 region 欄位
+// （'taichung' / 'greater_taipei'）；未知或缺值一律當台中，
+// 'taipei'/'greaterTaipei'/'大臺北' 等寫法都歸大臺北。
+const TAIPEI_DISTRICTS=["中正區","大同區","中山區","松山區","大安區","萬華區","信義區","士林區","北投區","內湖區","南港區","文山區"];
+const NEW_TAIPEI_DISTRICTS=["板橋區","三重區","中和區","永和區","新莊區","新店區","樹林區","鶯歌區","三峽區","淡水區","汐止區","瑞芳區","土城區","蘆洲區","五股區","泰山區","林口區","深坑區","石碇區","坪林區","三芝區","石門區","八里區","平溪區","雙溪區","貢寮區","金山區","萬里區","烏來區"];
+const REGIONS={
+ taichung:{label:"台中",fallbackCity:"台中市",
+  districts:["中區","東區","南區","西區","北區","西屯區","南屯區","北屯區","豐原區","東勢區","大甲區","清水區","沙鹿區","梧棲區","后里區","神岡區","潭子區","大雅區","新社區","石岡區","外埔區","大安區","烏日區","大肚區","龍井區","霧峰區","太平區","大里區","和平區"]},
+ greater_taipei:{label:"大臺北",fallbackCity:"臺北市",
+  districts:[...TAIPEI_DISTRICTS.map(d=>"臺北市"+d),...NEW_TAIPEI_DISTRICTS.map(d=>"新北市"+d)]}
+};
+function normalizeRegion(r,city){
+ const v=String(r??"").trim(),vl=v.toLowerCase();
+ if(["greater_taipei","greater-taipei","greatertaipei","taipei","greater taipei","new_taipei","new-taipei","newtaipei"].includes(vl)
+  ||["大臺北","大台北","臺北","台北","新北","臺北市","台北市","新北市"].includes(v))return"greater_taipei";
+ const c=String(city??"").trim();
+ if(["臺北市","台北市","新北市"].includes(c)||["taipei","taipei city","new taipei","new taipei city"].includes(c.toLowerCase()))return"greater_taipei";
+ return"taichung";
+}
+let shops=[],cat="brunch",userPos=null,region="taichung";
+const regionShops=()=>shops.filter(s=>s.region===region);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=new Date().getDay();
@@ -158,11 +181,37 @@ const fmtDist=m=>m==null?"":m<1000?Math.round(m/10)*10+" 公尺":(m/1000).toFixe
 function travelTimes(m){const routeKm=m*1.3/1000;return{walk:routeKm/5*60,drive:routeKm/27*60+3};}
 function fmtTime(min){min=Math.max(1,Math.round(min));if(min<60)return"約 "+min+" 分鐘";const h=Math.floor(min/60),r=min%60;return"約 "+h+" 小時"+(r?" "+r+" 分":"");}
 const timesText=m=>{const t=travelTimes(m);return"步行"+fmtTime(t.walk)+"・開車/騎車"+fmtTime(t.drive);};
-function normDistrict(d){d=String(d||"").normalize("NFKC").replace(/[\u200b-\u200d\ufeff\s]/g,"").replace(/^台中市/,"").replace(/^\d{3,5}/,"");const hit=DISTRICT_ORDER.find(x=>d.includes(x));return hit||(d||"待確認");}
+function normDistrict(d,s){
+ d=String(d||"").normalize("NFKC").replace(/[\u200b-\u200d\ufeff\s]/g,"").replace(/^\d{3,5}/,"");
+ if(!s||s.region!=="greater_taipei"){
+  d=d.replace(/^(台中市|臺中市|台中|臺中)/,"");
+  const hit=REGIONS.taichung.districts.find(x=>d.includes(x));
+  return hit||(d||"待確認");
+ }
+ // 大臺北：城市取自行政區前綴、city 欄位或地址前綴，標籤一律帶城市前綴
+ let city="";
+ const cm=d.match(/^(臺北市|台北市|新北市)/)||String(s.city||"").match(/^(臺北市|台北市|新北市)/)
+  ||String(s.address||"").replace(/\s/g,"").match(/^(?:\d{3,5})?(臺北市|台北市|新北市)/);
+ if(cm)city=cm[1]==="台北市"?"臺北市":cm[1];
+ const bare=d.replace(/^(臺北市|台北市|新北市)/,"");
+ const inTaipei=TAIPEI_DISTRICTS.find(x=>bare.includes(x));
+ const inNewTaipei=NEW_TAIPEI_DISTRICTS.find(x=>bare.includes(x));
+ if(inTaipei&&(!inNewTaipei||city==="臺北市"))return"臺北市"+inTaipei;
+ if(inNewTaipei)return"新北市"+inNewTaipei;
+ if(inTaipei)return"臺北市"+inTaipei;
+ return bare&&bare!=="待確認"?(city?city+bare:bare):"待確認";
+}
+// Maps fallback 城市名依店家地區：地址待確認時用「城市＋行政區」搜尋
+function mapsFallbackPlace(s){
+ if(s.address&&s.address!=="待確認")return s.address;
+ if(s.district&&s.district!=="待確認")
+  return s.region==="greater_taipei"?s.district:REGIONS.taichung.fallbackCity+s.district;
+ return s.city||REGIONS[s.region].fallbackCity;
+}
 // 搜尋正規化：全形轉半形、英文小寫、去掉空白與常見標點，讓「coffee stopover」「COFFEE」「孔 雀」都找得到。
 const normSearch=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[\s\u200b-\u200d\ufeff·・.,，。、\-_/&'’"()（）【】\[\]]/g,"");
 function searchText(s){
- if(!s._search)s._search=normSearch([s.name,s.branch,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" "),
+ if(!s._search)s._search=normSearch([s.name,s.branch,REGIONS[s.region].label,s.city,s.district,s.address,(s.dishes||[]).map(d=>d.name).join(" "),
   (s.sources||[]).filter(x=>isSocialSource(x)).map(x=>[x.platform,x.title].filter(Boolean).join(" ")).join(" "),
   s.socialPostSummary||s.socialSummary||s.recommendationSummary||s.postSummary||"",
   (s.commentReferences||[]).map(c=>[c.platform,c.author,c.summary].filter(Boolean).join(" ")).join(" ")].filter(Boolean).join(" "));
@@ -335,15 +384,16 @@ function socialSection(s){
 }
 async function load(){
  const r=await fetch("data.json?v="+Date.now());const d=await r.json();shops=d.shops;
- shops.forEach(s=>s.district=normDistrict(s.district));
+ shops.forEach(s=>{s.region=normalizeRegion(s.region,s.city);s.district=normDistrict(s.district,s);});
  if(d.updatedAt)$("updatedAt").textContent="更新："+new Date(d.updatedAt).toLocaleDateString("zh-TW",{timeZone:"Asia/Taipei"});
  render();
 }
 function districtOptions(list){
  const counts={};list.forEach(s=>counts[s.district]=(counts[s.district]||0)+1);
- const names=[...DISTRICT_ORDER.filter(x=>counts[x]),...Object.keys(counts).filter(x=>!DISTRICT_ORDER.includes(x)).sort()];
+ const order=REGIONS[region].districts;
+ const names=[...order.filter(x=>counts[x]),...Object.keys(counts).filter(x=>!order.includes(x)).sort()];
  const cur=$("district").value;
- $("district").innerHTML='<option value="">全部地區（'+list.length+' 家）</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'（'+counts[n]+' 家）</option>').join("");
+ $("district").innerHTML='<option value="">全部行政區（'+list.length+' 家）</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'（'+counts[n]+' 家）</option>').join("");
  if(names.includes(cur))$("district").value=cur;
 }
 function card(s){
@@ -355,8 +405,8 @@ function card(s){
  const cinnamon='<div class="field"><b>肉桂捲</b> '+esc(s.cinnamonStatus||"待確認")+(s.cinnamonPriceText?" "+esc(s.cinnamonPriceText):"")+(s.cinnamonTasteText?"，"+esc(s.cinnamonTasteText):"")+'</div>';
  const coffee=s.category==="coffee"?'<div class="field"><b>拿鐵</b> '+esc(s.lattePriceText||"待確認")+(s.latteTasteText?"，"+esc(s.latteTasteText):"")+'</div>'+cinnamon+tiramisu
   :((s.cinnamonStatus==="有販售"||s.cinnamonPriceText||s.cinnamonTasteText?cinnamon:"")+(s.tiramisuStatus==="有販售"||s.tiramisuPriceText||s.tiramisuTasteText?tiramisu:""));
- const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
- const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
+ const daddr=encodeURIComponent([s.name,s.branch,mapsFallbackPlace(s)].filter(Boolean).join(" "));
+ const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" "+mapsFallbackPlace(s)));
  const sc=composite(s);
  return '<article class="card"><h2>'+esc(s.name)+incentiveTag+'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span></h2>'+(s.branch?'<div class="branch">'+esc(s.branch)+'</div>':"")
  +'<div><span class="score">綜合推薦 '+sc.total.toFixed(1)+' 分 <small>社群 '+sc.social.toFixed(1)+'＋評分 '+sc.rating.toFixed(1)+'＋熱度 '+sc.volume.toFixed(1)+'（貼文提及 '+socialMentionCount(s)+' 次＋留言計分 '+(s.commentMentionCount||0)+' 則）</small></span></div>'
@@ -372,11 +422,17 @@ function card(s){
 }
 function render(){
  $("tabBrunch").classList.toggle("active",cat==="brunch");$("tabCoffee").classList.toggle("active",cat==="coffee");$("tabDraw").classList.toggle("active",cat==="draw");
- const catBase=shops.filter(s=>s.category===cat);
+ $("regionTaichung").classList.toggle("active",region==="taichung");
+ $("regionGreaterTaipei").classList.toggle("active",region==="greater_taipei");
+ $("regionLabel").textContent=REGIONS[region].label;
+ $("regionTaichungCount").textContent="（"+shops.filter(s=>s.region==="taichung").length+" 家）";
+ $("regionGreaterTaipeiCount").textContent="（"+shops.filter(s=>s.region==="greater_taipei").length+" 家）";
+ const inRegion=regionShops();
+ const catBase=inRegion.filter(s=>s.category===cat);
  $("totalCount").textContent=catBase.length;$("openCount").textContent=catBase.filter(isOpen).length;
  // 有輸入搜尋關鍵字時跨早午餐＋咖啡店一起搜，不受目前分類分頁限制；地區與勾選篩選仍同時生效。
  const tokens=queryTokens(),searching=tokens.length>0;
- const base=searching?shops:catBase;
+ const base=searching?inRegion:catBase;
  $("cinnamonCount").textContent="（"+base.filter(s=>s.cinnamonStatus==="有販售").length+" 家）";
  $("tiramisuCount").textContent="（"+base.filter(s=>s.tiramisuStatus==="有販售").length+" 家）";
  $("clearQ").style.display=$("q").value?"":"none";
@@ -404,10 +460,21 @@ function render(){
   ?"搜尋「"+$("q").value.trim()+"」：顯示 "+list.length+" 家（早午餐 "+list.filter(s=>s.category==="brunch").length+"、咖啡店 "+list.filter(s=>s.category==="coffee").length+"）"
   :"顯示 "+list.length+" / "+base.length+" 家")
 ;
- $("list").innerHTML=list.map(card).join("")||'<p>沒有符合條件的店家。可以清除搜尋，或放寬地區／勾選篩選再試。</p>';
+ $("list").innerHTML=list.map(card).join("")||(inRegion.length
+  ?'<p>沒有符合條件的店家。可以清除搜尋，或放寬行政區／勾選篩選再試。</p>'
+  :'<p>'+REGIONS[region].label+'普查累積中，目前尚未收錄店家。普查逐行政區進行，收錄後會出現在這裡。</p>');
 }
 $("tabBrunch").onclick=()=>{$("district").value="";showTab("brunch");};
 $("tabCoffee").onclick=()=>{$("district").value="";showTab("coffee");};
+function setRegion(next){
+ if(region===next)return;
+ region=next;
+ $("district").value="";$("drawResult").innerHTML="";$("drawStatus").textContent="";
+ if(userPos)renderNearby();
+ showTab(cat);
+}
+$("regionTaichung").onclick=()=>setRegion("taichung");
+$("regionGreaterTaipei").onclick=()=>setRegion("greater_taipei");
 // iOS Safari 點勾選框不一定觸發 input 事件，必須同時監聽 change，否則勾了沒反應。
 ["district","sort","fOpen","fRating","fMaps","fCinnamon","fTiramisu"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
 // 中文輸入法組字中先不篩選（注音/拼音中間字元會讓結果暫時消失），選字完成後再搜尋。
@@ -417,17 +484,18 @@ $("q").addEventListener("compositionend",()=>{composing=false;render();});
 $("q").addEventListener("input",e=>{if(!composing&&!e.isComposing)render();});
 $("clearQ").onclick=()=>{$("q").value="";render();$("q").focus();};
 function navLinks(s){
- const daddr=encodeURIComponent([s.name,s.branch,s.address&&s.address!=="待確認"?s.address:"台中市"+s.district].filter(Boolean).join(" "));
- const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" 台中市"+s.district));
+ const daddr=encodeURIComponent([s.name,s.branch,mapsFallbackPlace(s)].filter(Boolean).join(" "));
+ const gmaps=s.googleMapsUrl||("https://www.google.com/maps/search/"+encodeURIComponent(s.name+" "+mapsFallbackPlace(s)));
  return '<div class="nav"><a href="'+esc(gmaps)+'" target="_blank" rel="noopener">Google 導航</a><a class="ios" href="https://maps.apple.com/?daddr='+daddr+'&dirflg=d">iOS 地圖導航</a></div>';
 }
 function renderNearby(){
  if(!userPos)return;
  const nc=document.querySelector('input[name=nearCat]:checked').value;
- const withCoord=shops.filter(s=>s.lat!=null&&s.lng!=null);
+ const inRegion=regionShops();
+ const withCoord=inRegion.filter(s=>s.lat!=null&&s.lng!=null);
  let list=withCoord.filter(s=>(nc==="all"||s.category===nc)&&(!$("nearOpen").checked||isOpen(s)))
    .map(s=>({s,d:distOf(s)})).sort((a,b)=>a.d-b.d).slice(0,20);
- $("nearbySub").textContent="離你最近的 "+list.length+" 家，依距離由近到遠（共 "+withCoord.length+" / "+shops.length+" 家有座標可計算距離）。距離為直線距離；步行與開車/騎車時間為估算（路徑約直線距離×1.3，步行約 5 km/h，開車/騎車市區約 27 km/h 加起步時間），實際依路線與路況為準。你的位置只在這台裝置上計算，不會上傳。";
+ $("nearbySub").textContent="離你最近的 "+list.length+" 家，依距離由近到遠（"+REGIONS[region].label+"共 "+withCoord.length+" / "+inRegion.length+" 家有座標可計算距離）。距離為直線距離；步行與開車/騎車時間為估算（路徑約直線距離×1.3，步行約 5 km/h，開車/騎車市區約 27 km/h 加起步時間），實際依路線與路況為準。你的位置只在這台裝置上計算，不會上傳。";
  $("nearbyList").innerHTML=list.map(({s,d})=>{const t=travelTimes(d);return '<div class="near-item"><div class="dist">'+fmtDist(d)+'<small>與你的距離</small><div class="times"><b>步行</b> '+fmtTime(t.walk)+'<br><b>開車/騎車</b> '+fmtTime(t.drive)+'</div></div>'
   +'<div class="info"><span class="nm">'+esc(s.name)+(s.branch?" "+esc(s.branch):"")+'</span>'
   +'<span class="tag">'+(s.category==="brunch"?"早午餐":"咖啡店")+'</span>'
@@ -437,8 +505,8 @@ function renderNearby(){
   +navLinks(s)+'</div></div>';}).join("")||'<p>附近沒有符合條件的店家。</p>';
  $("nearby").style.display="block";
 }
-document.querySelectorAll('input[name=nearCat]').forEach(el=>el.addEventListener("change",renderNearby));
-$("nearOpen").addEventListener("change",renderNearby);
+document.querySelectorAll('input[name=nearCat]').forEach(el=>{el.addEventListener("input",renderNearby);el.addEventListener("change",renderNearby);});
+$("nearOpen").addEventListener("input",renderNearby);$("nearOpen").addEventListener("change",renderNearby);
 $("locateBtn").onclick=()=>{
  const btn=$("locateBtn");
  if(!navigator.geolocation){alert("這個瀏覽器不支援定位功能。");return;}
@@ -467,16 +535,16 @@ function drawCandidates(){
  const cats=[];
  if($("dBrunch").checked)cats.push("brunch");
  if($("dCoffee").checked)cats.push("coffee");
- return shops.filter(s=>cats.includes(s.category)&&isOpen(s)&&!($("dExclude").checked&&hasIncentive(s)));
+ return regionShops().filter(s=>cats.includes(s.category)&&isOpen(s)&&!($("dExclude").checked&&hasIncentive(s)));
 }
 function drawCountText(){
  const list=drawCandidates();
  const b=list.filter(s=>s.category==="brunch").length,c=list.length-b;
  const noCat=!$("dBrunch").checked&&!$("dCoffee").checked;
  $("drawCount").textContent=list.length
-  ?"今日有營業、參與抽籤 "+list.length+" 家（早午餐 "+b+"、咖啡店 "+c+"）"+($("dExclude").checked?"，已剔除五星／打卡誘因店":"")
+  ?REGIONS[region].label+"今日有營業、參與抽籤 "+list.length+" 家（早午餐 "+b+"、咖啡店 "+c+"）"+($("dExclude").checked?"，已剔除五星／打卡誘因店":"")
   :noCat?"請至少勾選早午餐或咖啡店其中一類。"
-  :"今日有營業的候選店家為 0 家，暫時無法抽籤（營業日待確認的店不入籤筒）。";
+  :REGIONS[region].label+"今日有營業的候選店家為 0 家，暫時無法抽籤（營業日待確認的店不入籤筒）。";
  $("drawBtn").disabled=drawing||!list.length;
  return list;
 }
@@ -570,8 +638,11 @@ function showTab(next){
  if(isDraw)$("nearby").style.display="none";
  $("draw").style.display=isDraw?"block":"none";
  if(isDraw){
-  $("totalCount").textContent=shops.length;
-  $("openCount").textContent=shops.filter(isOpen).length;
+  $("regionTaichung").classList.toggle("active",region==="taichung");
+  $("regionGreaterTaipei").classList.toggle("active",region==="greater_taipei");
+  $("regionLabel").textContent=REGIONS[region].label;
+  $("totalCount").textContent=regionShops().length;
+  $("openCount").textContent=regionShops().filter(isOpen).length;
   drawCountText();if(!drawing)idleSticks();
  }else render();
 }
